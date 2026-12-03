@@ -4,6 +4,9 @@ import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
@@ -27,7 +30,15 @@ class MainActivity : FlutterActivity() {
     // dims the dial in between. The app's first frames draw the same dial in
     // the same place (lib/app/launch_cover.dart), so the splash is removed at
     // once instead: a cut between two identical pictures.
+    //
+    // The manifest locks phones to portrait. A TV has no portrait: held to it,
+    // the app is drawn as a phone-shaped strip between two black bars. On a
+    // TV the app lays itself out for the wide screen instead (Dart asks
+    // isTelevision below), so it takes the screen as it is.
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (isTelevision()) {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        }
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             splashScreen.setOnExitAnimationListener { splash -> splash.remove() }
@@ -67,6 +78,7 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "getDeviceName" -> result.success(buildDeviceName())
                     "getRegionSignals" -> result.success(readRegionSignals())
+                    "isTelevision" -> result.success(isTelevision())
                     else -> result.notImplemented()
                 }
             }
@@ -110,6 +122,15 @@ class MainActivity : FlutterActivity() {
                 else -> UiModeManager.MODE_NIGHT_AUTO
             }
         )
+    }
+
+    // A TV, driven by a remote rather than a finger. Leanback is what Android
+    // TV and Google TV declare; the UI mode also covers TV boxes that run a
+    // television mode without the leanback launcher.
+    private fun isTelevision(): Boolean {
+        val uiMode = getSystemService(UiModeManager::class.java)
+        if (uiMode?.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION) return true
+        return packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
     }
 
     // Whether this app's traffic leaves through a VPN right now. Any app's VPN

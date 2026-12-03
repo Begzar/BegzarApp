@@ -117,6 +117,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         #if DEBUG
         IosbridgeStopMemoryMonitorIOS()
         #endif
+        saveEngineLog()
         os_log("✅ Tunnel deactivated")
         completionHandler()
     }
@@ -161,6 +162,7 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
                 IosbridgeCancelLaunchIOS()
                 Self.launchQueue.async {
                     IosbridgeShutdownEngineIOS()
+                    self.saveEngineLog()
                     completionHandler?("true".data(using: .utf8))
                 }
 
@@ -362,6 +364,27 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
         // the engine log rather than printed here.
         os_log("❌ Provider launch failed: %{private}@", launchOutcome)
         return false
+    }
+
+    /// Writes this process's engine log to the app group as the tunnel stops.
+    ///
+    /// The log lives in this process, which ends with the tunnel, so without
+    /// this a disconnect emptied the app's log viewer. The engine plugin reads
+    /// the file back while no tunnel answers, from the group Info.plist names
+    /// under `BegzarAppGroup`; every line in it was redacted when it was
+    /// logged.
+    private func saveEngineLog() {
+        guard let group = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: Self.appGroupId)
+        else { return }
+        let path = group
+            .appendingPathComponent("begzar", isDirectory: true)
+            .appendingPathComponent("engine_log_tunnel.txt")
+            .path
+        var error: NSError?
+        if !IosbridgeSaveEngineLogIOS(path, &error) {
+            os_log("❌ Could not save the engine log")
+        }
     }
 
     /// The app sends its Documents path, which is in the app's own container:

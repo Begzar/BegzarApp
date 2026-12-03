@@ -402,66 +402,6 @@ abstract class AppLocalizations {
   /// **'Network'**
   String get settingsCategoryNetwork;
 
-  /// No description provided for @settingsCategoryExperimental.
-  ///
-  /// In en, this message translates to:
-  /// **'Experimental'**
-  String get settingsCategoryExperimental;
-
-  /// No description provided for @experimentalTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Experimental settings'**
-  String get experimentalTitle;
-
-  /// No description provided for @experimentalEnabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Free connections use Cloudflare WARP'**
-  String get experimentalEnabled;
-
-  /// No description provided for @experimentalDisabled.
-  ///
-  /// In en, this message translates to:
-  /// **'Free connections use Begzar\'s servers'**
-  String get experimentalDisabled;
-
-  /// No description provided for @warpModeTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'WARP mode'**
-  String get warpModeTitle;
-
-  /// No description provided for @warpModeMasque.
-  ///
-  /// In en, this message translates to:
-  /// **'MASQUE'**
-  String get warpModeMasque;
-
-  /// No description provided for @warpModeWarp.
-  ///
-  /// In en, this message translates to:
-  /// **'WireGuard'**
-  String get warpModeWarp;
-
-  /// No description provided for @warpModeGool.
-  ///
-  /// In en, this message translates to:
-  /// **'WARP in WARP'**
-  String get warpModeGool;
-
-  /// No description provided for @warpModeMasquePsiphon.
-  ///
-  /// In en, this message translates to:
-  /// **'Psiphon over MASQUE'**
-  String get warpModeMasquePsiphon;
-
-  /// No description provided for @warpModePsiphon.
-  ///
-  /// In en, this message translates to:
-  /// **'Psiphon over WARP'**
-  String get warpModePsiphon;
-
   /// No description provided for @languageTitle.
   ///
   /// In en, this message translates to:
@@ -825,7 +765,7 @@ abstract class AppLocalizations {
   /// No description provided for @dnsDialogPrompt.
   ///
   /// In en, this message translates to:
-  /// **'Enter DNS server IP address:'**
+  /// **'Enter the IP address of each DNS server. The secondary is asked when the primary does not answer.'**
   String get dnsDialogPrompt;
 
   /// No description provided for @dnsDialogCommon.
@@ -839,6 +779,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter an IP address, such as 8.8.8.8'**
   String get dnsDialogInvalid;
+
+  /// No description provided for @dnsDialogInvalidSecondary.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an IP address, such as 8.8.4.4, or leave it empty'**
+  String get dnsDialogInvalidSecondary;
+
+  /// No description provided for @dnsPrimaryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary DNS'**
+  String get dnsPrimaryLabel;
+
+  /// No description provided for @dnsSecondaryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary DNS (optional)'**
+  String get dnsSecondaryLabel;
+
+  /// The DNS row's subtitle when a secondary resolver is set.
+  ///
+  /// In en, this message translates to:
+  /// **'{primary}, {secondary}'**
+  String dnsServerPair(String primary, String secondary);
 
   /// No description provided for @languageDialogTitle.
   ///
@@ -2501,6 +2465,594 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{days, plural, =1{{days} day} other{{days} days}}'**
   String daysLeft(int days);
+
+  /// No description provided for @settingsCategoryAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get settingsCategoryAdvanced;
+
+  /// No description provided for @scratchpadTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scratchpad'**
+  String get scratchpadTitle;
+
+  /// No description provided for @scratchpadTileOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off · Build your own multi-hop connections'**
+  String get scratchpadTileOff;
+
+  /// No description provided for @scratchpadUseTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Scratchpad'**
+  String get scratchpadUseTitle;
+
+  /// No description provided for @scratchpadUseOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting runs your chains, top first'**
+  String get scratchpadUseOn;
+
+  /// No description provided for @scratchpadUseOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Begzar connects as usual. Your chains are kept.'**
+  String get scratchpadUseOff;
+
+  /// No description provided for @scratchpadChainsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Chains'**
+  String get scratchpadChainsSection;
+
+  /// No description provided for @scratchpadChainsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Tried from the top. Drag the handle to change the order.'**
+  String get scratchpadChainsHint;
+
+  /// No description provided for @scratchpadAddChain.
+  ///
+  /// In en, this message translates to:
+  /// **'New chain'**
+  String get scratchpadAddChain;
+
+  /// No description provided for @scratchpadNoChains.
+  ///
+  /// In en, this message translates to:
+  /// **'No chains yet. A chain is a path out: each hop rides through the one before it.'**
+  String get scratchpadNoChains;
+
+  /// No description provided for @scratchpadEmptyChainName.
+  ///
+  /// In en, this message translates to:
+  /// **'Empty chain'**
+  String get scratchpadEmptyChainName;
+
+  /// No description provided for @scratchpadDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get scratchpadDevice;
+
+  /// No description provided for @scratchpadInternet.
+  ///
+  /// In en, this message translates to:
+  /// **'Internet'**
+  String get scratchpadInternet;
+
+  /// No description provided for @scratchpadTrafficSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic'**
+  String get scratchpadTrafficSection;
+
+  /// No description provided for @scratchpadInbound.
+  ///
+  /// In en, this message translates to:
+  /// **'Inbound'**
+  String get scratchpadInbound;
+
+  /// No description provided for @scratchpadInboundTun.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole device'**
+  String get scratchpadInboundTun;
+
+  /// No description provided for @scratchpadInboundProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'Local proxy only'**
+  String get scratchpadInboundProxy;
+
+  /// No description provided for @scratchpadDns.
+  ///
+  /// In en, this message translates to:
+  /// **'DNS'**
+  String get scratchpadDns;
+
+  /// No description provided for @scratchpadDnsChain.
+  ///
+  /// In en, this message translates to:
+  /// **'Through the chain'**
+  String get scratchpadDnsChain;
+
+  /// No description provided for @scratchpadDnsDirect.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct'**
+  String get scratchpadDnsDirect;
+
+  /// No description provided for @scratchpadUdp.
+  ///
+  /// In en, this message translates to:
+  /// **'UDP'**
+  String get scratchpadUdp;
+
+  /// No description provided for @scratchpadUdpAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get scratchpadUdpAllow;
+
+  /// No description provided for @scratchpadUdpBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get scratchpadUdpBlock;
+
+  /// No description provided for @scratchpadSniffing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sniff domains'**
+  String get scratchpadSniffing;
+
+  /// No description provided for @scratchpadSniffingHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Routing rules see names, not only addresses'**
+  String get scratchpadSniffingHint;
+
+  /// No description provided for @scratchpadFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'When a chain fails'**
+  String get scratchpadFallback;
+
+  /// No description provided for @scratchpadFallbackNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Try the next one'**
+  String get scratchpadFallbackNext;
+
+  /// No description provided for @scratchpadFallbackStop.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get scratchpadFallbackStop;
+
+  /// No description provided for @scratchpadChainOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get scratchpadChainOff;
+
+  /// No description provided for @scratchpadIssueEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a hop to use this chain'**
+  String get scratchpadIssueEmpty;
+
+  /// No description provided for @scratchpadTooManyTunnels.
+  ///
+  /// In en, this message translates to:
+  /// **'This device runs up to {max} WARP or MASQUE hops in a chain'**
+  String scratchpadTooManyTunnels(int max);
+
+  /// No description provided for @scratchpadIssueIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'A hop is missing required details'**
+  String get scratchpadIssueIncomplete;
+
+  /// No description provided for @scratchpadAddHop.
+  ///
+  /// In en, this message translates to:
+  /// **'Add hop'**
+  String get scratchpadAddHop;
+
+  /// No description provided for @scratchpadAddHopTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a hop'**
+  String get scratchpadAddHopTitle;
+
+  /// No description provided for @scratchpadAddHopFull.
+  ///
+  /// In en, this message translates to:
+  /// **'A chain holds up to {max} hops'**
+  String scratchpadAddHopFull(int max);
+
+  /// No description provided for @scratchpadNestedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Here it reaches Cloudflare through the hop before it, so it skips the scan and obfuscation and sizes itself to fit.'**
+  String get scratchpadNestedNote;
+
+  /// No description provided for @scratchpadRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get scratchpadRename;
+
+  /// No description provided for @scratchpadRenameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave empty to name it after its hops'**
+  String get scratchpadRenameHint;
+
+  /// No description provided for @scratchpadSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get scratchpadSave;
+
+  /// No description provided for @scratchpadCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get scratchpadCancel;
+
+  /// No description provided for @scratchpadDeleteChain.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete chain'**
+  String get scratchpadDeleteChain;
+
+  /// No description provided for @scratchpadChainDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Chain deleted'**
+  String get scratchpadChainDeleted;
+
+  /// No description provided for @scratchpadUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get scratchpadUndo;
+
+  /// No description provided for @scratchpadRemoveHop.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove hop'**
+  String get scratchpadRemoveHop;
+
+  /// No description provided for @scratchpadHopEntry.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry'**
+  String get scratchpadHopEntry;
+
+  /// No description provided for @scratchpadHopExit.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get scratchpadHopExit;
+
+  /// No description provided for @scratchpadHopOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Entry and exit'**
+  String get scratchpadHopOnly;
+
+  /// No description provided for @scratchpadHopMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hop {n}'**
+  String scratchpadHopMiddle(int n);
+
+  /// No description provided for @scratchpadPremiumBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium'**
+  String get scratchpadPremiumBadge;
+
+  /// No description provided for @scratchpadServerlessBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Serverless'**
+  String get scratchpadServerlessBadge;
+
+  /// No description provided for @scratchpadOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional'**
+  String get scratchpadOptional;
+
+  /// No description provided for @scratchpadRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get scratchpadRequired;
+
+  /// No description provided for @scratchpadDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get scratchpadDone;
+
+  /// No description provided for @sourceBegzarPremium.
+  ///
+  /// In en, this message translates to:
+  /// **'Begzar Premium'**
+  String get sourceBegzarPremium;
+
+  /// No description provided for @sourceBegzarPremiumBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Your subscription\'s servers, checked with Begzar on every connect'**
+  String get sourceBegzarPremiumBlurb;
+
+  /// No description provided for @sourceBegzarFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Begzar Free'**
+  String get sourceBegzarFree;
+
+  /// No description provided for @sourceBegzarFreeBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Begzar\'s free servers'**
+  String get sourceBegzarFreeBlurb;
+
+  /// No description provided for @sourceWarpBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare WARP over WireGuard. No server needed.'**
+  String get sourceWarpBlurb;
+
+  /// No description provided for @sourceMasqueBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloudflare WARP over HTTP/3 or HTTP/2. No server needed.'**
+  String get sourceMasqueBlurb;
+
+  /// No description provided for @optionServerPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get optionServerPick;
+
+  /// No description provided for @optionProtocol.
+  ///
+  /// In en, this message translates to:
+  /// **'Protocol'**
+  String get optionProtocol;
+
+  /// No description provided for @optionProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get optionProfile;
+
+  /// No description provided for @optionLicense.
+  ///
+  /// In en, this message translates to:
+  /// **'WARP+ key'**
+  String get optionLicense;
+
+  /// No description provided for @optionPrivateKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Private key'**
+  String get optionPrivateKey;
+
+  /// No description provided for @optionPeerPublicKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Peer public key'**
+  String get optionPeerPublicKey;
+
+  /// No description provided for @optionLocalAddressV4.
+  ///
+  /// In en, this message translates to:
+  /// **'Address (IPv4)'**
+  String get optionLocalAddressV4;
+
+  /// No description provided for @optionLocalAddressV6.
+  ///
+  /// In en, this message translates to:
+  /// **'Address (IPv6)'**
+  String get optionLocalAddressV6;
+
+  /// No description provided for @optionReserved.
+  ///
+  /// In en, this message translates to:
+  /// **'Reserved bytes'**
+  String get optionReserved;
+
+  /// No description provided for @optionTransport.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get optionTransport;
+
+  /// No description provided for @optionEndpointMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Endpoint'**
+  String get optionEndpointMode;
+
+  /// No description provided for @optionEndpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Endpoint address'**
+  String get optionEndpoint;
+
+  /// No description provided for @optionIpFamily.
+  ///
+  /// In en, this message translates to:
+  /// **'IP version'**
+  String get optionIpFamily;
+
+  /// No description provided for @optionSni.
+  ///
+  /// In en, this message translates to:
+  /// **'SNI'**
+  String get optionSni;
+
+  /// No description provided for @optionObfuscate.
+  ///
+  /// In en, this message translates to:
+  /// **'Obfuscate handshake'**
+  String get optionObfuscate;
+
+  /// No description provided for @optionObfuscateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Sends junk packets first, so filters miss the handshake'**
+  String get optionObfuscateHint;
+
+  /// No description provided for @optionMtu.
+  ///
+  /// In en, this message translates to:
+  /// **'MTU'**
+  String get optionMtu;
+
+  /// No description provided for @optionMtuRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Between {min} and {max}'**
+  String optionMtuRange(int min, int max);
+
+  /// No description provided for @choiceFastest.
+  ///
+  /// In en, this message translates to:
+  /// **'Fastest'**
+  String get choiceFastest;
+
+  /// No description provided for @choiceRandom.
+  ///
+  /// In en, this message translates to:
+  /// **'Random'**
+  String get choiceRandom;
+
+  /// No description provided for @choiceLastUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used'**
+  String get choiceLastUsed;
+
+  /// No description provided for @choiceAnyProtocol.
+  ///
+  /// In en, this message translates to:
+  /// **'Any'**
+  String get choiceAnyProtocol;
+
+  /// No description provided for @choiceAppDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'App default'**
+  String get choiceAppDefault;
+
+  /// No description provided for @choiceCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get choiceCustom;
+
+  /// No description provided for @choiceAutoScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-scan'**
+  String get choiceAutoScan;
+
+  /// No description provided for @choiceManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manual'**
+  String get choiceManual;
+
+  /// No description provided for @choiceAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get choiceAuto;
+
+  /// No description provided for @scratchpadTileOn.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{On · 1 chain ready} other{On · {count} chains ready}}'**
+  String scratchpadTileOn(int count);
+
+  /// No description provided for @scratchpadTrafficNote.
+  ///
+  /// In en, this message translates to:
+  /// **'UDP, sniffing and routing rules take effect on chains that end at a Begzar server, or at WARP right after one.'**
+  String get scratchpadTrafficNote;
+
+  /// No description provided for @errScratchpadNoChains.
+  ///
+  /// In en, this message translates to:
+  /// **'Scratchpad is on, but no chain is ready to run. Turn a chain on, or switch Scratchpad off.'**
+  String get errScratchpadNoChains;
+
+  /// No description provided for @errScratchpadLocationEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'The location this chain goes through has no servers right now'**
+  String get errScratchpadLocationEmpty;
+
+  /// No description provided for @scratchpadEditHop.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit hop'**
+  String get scratchpadEditHop;
+
+  /// No description provided for @optionLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Location'**
+  String get optionLocation;
+
+  /// No description provided for @choiceLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'A location'**
+  String get choiceLocation;
+
+  /// No description provided for @scratchpadPickLocation.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a location'**
+  String get scratchpadPickLocation;
+
+  /// No description provided for @errScratchpadNoLocations.
+  ///
+  /// In en, this message translates to:
+  /// **'No locations to show yet. Check your subscription and connection, then try again.'**
+  String get errScratchpadNoLocations;
+
+  /// No description provided for @errNoPremiumMembership.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have a Begzar Premium membership'**
+  String get errNoPremiumMembership;
+
+  /// No description provided for @scratchpadKeepOneChain.
+  ///
+  /// In en, this message translates to:
+  /// **'Scratchpad needs at least one chain that can run. Switch Scratchpad off first.'**
+  String get scratchpadKeepOneChain;
+
+  /// No description provided for @scratchpadNeedsChain.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a chain that can run before switching Scratchpad on.'**
+  String get scratchpadNeedsChain;
 }
 
 class _AppLocalizationsDelegate

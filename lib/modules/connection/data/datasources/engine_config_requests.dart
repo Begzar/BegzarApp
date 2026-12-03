@@ -13,7 +13,8 @@ import 'package:begzar_engine/begzar_engine.dart';
 /// Both flags are for a tunnel in front of the engine that carries the
 /// system's traffic and DNS into the SOCKS inbound. With [forwardTunnelDns],
 /// DNS arriving there is sent to [dnsServer] through the proxy, whichever
-/// resolver it was addressed to. [resolveServerOutsideTunnel] is for a tunnel
+/// resolver it was addressed to, or to [secondaryDnsServer], when one is set,
+/// for what the system sends to its second resolver. [resolveServerOutsideTunnel] is for a tunnel
 /// that would carry the engine's own lookups too: Xray resolves the server's
 /// name through the DNS entry written for it, routed direct.
 EngineConfigRequest engineConfigRequest({
@@ -22,6 +23,7 @@ EngineConfigRequest engineConfigRequest({
   String listenAddress = '127.0.0.1',
   String logLevel = 'warning',
   String dnsServer = '8.8.8.8',
+  String secondaryDnsServer = '',
   CustomRoutingRules customRouting = CustomRoutingRules.empty,
   AppRouting appRouting = AppRouting.none,
   int? httpPort,
@@ -34,6 +36,7 @@ EngineConfigRequest engineConfigRequest({
     listenAddress: listenAddress,
     logLevel: logLevel,
     dnsServer: dnsServer,
+    secondaryDnsServer: secondaryDnsServer,
     directDomains: customRouting.directDomains,
     directIps: customRouting.directIps,
     blockDomains: customRouting.blockDomains,
@@ -67,11 +70,13 @@ EngineConfigRequest vpnModeEngineConfigRequest({
   required String shareLink,
   required TargetPlatform platform,
   String dnsServer = '8.8.8.8',
+  String secondaryDnsServer = '',
   CustomRoutingRules customRouting = CustomRoutingRules.empty,
 }) {
   final tunnelCarriesSystemDns = switch (platform) {
-    TargetPlatform.android || TargetPlatform.iOS || TargetPlatform.macOS =>
-      true,
+    TargetPlatform.android ||
+    TargetPlatform.iOS ||
+    TargetPlatform.macOS => true,
     TargetPlatform.windows ||
     TargetPlatform.linux ||
     TargetPlatform.fuchsia => false,
@@ -80,6 +85,7 @@ EngineConfigRequest vpnModeEngineConfigRequest({
   return engineConfigRequest(
     shareLink: shareLink,
     dnsServer: dnsServer,
+    secondaryDnsServer: secondaryDnsServer,
     customRouting: customRouting,
     forwardTunnelDns: tunnelCarriesSystemDns,
   );

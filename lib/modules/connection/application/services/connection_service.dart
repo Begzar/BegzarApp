@@ -12,7 +12,7 @@ import 'package:begzar/modules/connection/domain/tunnel_options.dart';
 import 'package:begzar/modules/connection/domain/value_objects/ping_result.dart';
 import 'package:begzar/modules/connection/data/repositories/connection_repository.dart';
 import 'package:begzar/modules/connection/data/tunnel_failures.dart';
-import 'package:begzar/modules/settings/domain/entities/warp_mode.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/chain_plan.dart';
 import 'package:fpdart/fpdart.dart';
 
 /// The application layer for connecting: everything the UI can ask for, and the
@@ -254,52 +254,56 @@ class ConnectionService {
   Future<Either<ConnectionFailure, Unit>?> connect(ProxyConfigEntity config) =>
       _cancellable((isCancelled) => _connectOne(config, isCancelled));
 
-  /// Connects on the WARP engine in [mode] (Experimental settings). There is
-  /// no list to probe: the engine finds Cloudflare's endpoint itself, and a
-  /// tunnel that comes up has already carried a request.
+  /// Connects through a Scratchpad chain, already resolved to servers.
   ///
   /// Null when [cancelConnect] called it off before it finished.
-  Future<Either<ConnectionFailure, Unit>?> connectWarp(WarpMode mode) =>
-      _cancellable((isCancelled) => _connectWarp(mode, isCancelled));
+  Future<Either<ConnectionFailure, Unit>?> connectChain(ChainPlan plan) =>
+      _cancellable((isCancelled) => _connectChain(plan, isCancelled));
 
-  Future<Either<ConnectionFailure, Unit>?> _connectWarp(
-    WarpMode mode,
+  Future<Either<ConnectionFailure, Unit>?> _connectChain(
+    ChainPlan plan,
     bool Function() isCancelled,
   ) async {
     try {
-      _log.trace('warp.dial', {'mode': mode.engineName});
-      final result = await _repository.connectWarp(mode, _readOptions());
+      _log.trace('chain.dial', {'hops': plan.hops.length});
+      final result = await _repository.connectChain(plan, _readOptions());
       if (isCancelled()) {
         await _abandonDial();
         return null;
       }
       return result.fold<Either<ConnectionFailure, Unit>>(
         (failure) {
-          _log.error('warp.dial.failed', {
+          _log.error('chain.dial.failed', {
             'reason': failure.runtimeType,
             'key': failure.userFacingKey,
           });
           return left(failure);
         },
         (tunnelMode) {
-          _log.trace('warp.ok', {'mode': tunnelMode.name});
+          _log.trace('chain.ok', {'mode': tunnelMode.name});
           _analytics.logUserConnected(
-            configName: warpConfigName(mode),
+            configName: plan.analyticsName,
             connectionMode: tunnelMode.analyticsLabel,
           );
           return right(unit);
         },
       );
     } catch (e, stack) {
-      _log.error('warp.threw', {'type': e.runtimeType}, e, stack);
-      return left(tunnelFailure('WARP connection failed', e));
+      _log.error('chain.threw', {'type': e.runtimeType}, e, stack);
+      return left(tunnelFailure('Chain connection failed', e));
     }
   }
 
-  /// What analytics calls a connect on the WARP engine, in the place a
-  /// server's name goes: there is no server, and the mode is what tells one
-  /// such connect from another.
-  static String warpConfigName(WarpMode mode) => 'warp:${mode.analyticsValue}';
+  /// How long each of [configs] took to answer, in order, null for one that
+  /// did not: the probe quick connect makes, for a Scratchpad hop that picks
+  /// the fastest server. Total, as the other probes are.
+  Future<List<int?>> measureDelays(List<ProxyConfigEntity> configs) async {
+    try {
+      return await _repository.measureDelays(configs, stopAfter: 0);
+    } catch (_) {
+      return List<int?>.filled(configs.length, null);
+    }
+  }
 
   /// The [_shortlistSize] fastest of [candidates], fastest first, leaving out
   /// every one whose delay in [delays] is null.

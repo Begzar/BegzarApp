@@ -1,3 +1,4 @@
+import 'package:begzar/core/widgets/focusable_tap.dart';
 import 'package:begzar/core/theme/app_fonts.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 import 'package:begzar/core/errors/user_facing_errors.dart';
@@ -147,10 +148,12 @@ class ConnectionInfoWidget extends ConsumerWidget {
                 cornerRadius: AppLayout.mainPanelCornerRadius,
                 borderColor: surfaceBorder,
               ),
-              child: GestureDetector(
+              child: FocusableTap(
                 behavior: HitTestBehavior.opaque,
-                // A stalled card's taps belong to its two actions.
-                onTap: stalled
+                // A stalled card's taps belong to its two actions, and a card
+                // faded out with the tunnel answers nothing, a remote's select
+                // included.
+                onTap: stalled || !visible
                     ? null
                     : () => ref.read(pingProvider.notifier).measure(),
                 child: Padding(

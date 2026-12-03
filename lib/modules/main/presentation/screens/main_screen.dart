@@ -1,4 +1,5 @@
 import 'package:begzar/core/layout/app_layout.dart';
+import 'package:begzar/core/layout/television.dart';
 import 'package:begzar/core/theme/app_palette.dart';
 import 'package:begzar/core/widgets/top_error_popup.dart';
 import 'package:begzar/modules/app_update/presentation/controllers/force_update_notifier.dart';
@@ -27,6 +28,8 @@ class MainScreen extends ConsumerWidget {
     final status = ref.watch(
       connectionProvider.select((state) => state.status),
     );
+
+    final television = ref.watch(isTelevisionProvider);
 
     _listenForForcedUpdate(context, ref);
     _listenForConnectionErrors(context, ref);
@@ -78,17 +81,7 @@ class MainScreen extends ConsumerWidget {
                           // when the chosen server does, not when the dial
                           // breathes.
                           child: RepaintBoundary(
-                            child: HomeServerRow(
-                              footer: const HomeSettingsLine(),
-                              onOpenPicker: () =>
-                                  ServerPickerSheet.show(context),
-                              onRefused: (outcome) => showConnectTapExplanation(
-                                context,
-                                ref,
-                                outcome,
-                                status: status,
-                              ),
-                            ),
+                            child: _serverRow(context, ref, status),
                           ),
                         ),
                       ),
@@ -99,12 +92,25 @@ class MainScreen extends ConsumerWidget {
               // The bar's bare footprint, with none of its breathing gap: the
               // air under the row is the even gap above, and reserving the
               // bar's own on top of it would push the row off centre by
-              // exactly that much.
-              SizedBox(height: NavBar.footprint.w),
+              // exactly that much. A TV's bar is a rail beside the column.
+              if (!television) SizedBox(height: NavBar.footprint.w),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _serverRow(
+    BuildContext context,
+    WidgetRef ref,
+    ConnectionStatus status,
+  ) {
+    return HomeServerRow(
+      footer: const HomeSettingsLine(),
+      onOpenPicker: () => ServerPickerSheet.show(context),
+      onRefused: (outcome) =>
+          showConnectTapExplanation(context, ref, outcome, status: status),
     );
   }
 

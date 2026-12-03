@@ -14,11 +14,9 @@ import 'package:begzar/modules/connection/domain/probe_target.dart';
 import 'package:begzar/modules/connection/data/constants/ios_vpn_constants.dart';
 import 'package:begzar/modules/connection/data/datasources/tunnel_notification_text.dart';
 import 'package:begzar/modules/connection/data/datasources/engine_config_requests.dart';
-import 'package:begzar/modules/connection/data/datasources/warp_engine_payload.dart';
 import 'package:begzar/modules/connection/data/tunnel_failures.dart';
 import 'package:begzar/modules/settings/domain/entities/app_routing.dart';
 import 'package:begzar/modules/settings/domain/entities/custom_routing_rules.dart';
-import 'package:begzar/modules/settings/domain/entities/warp_mode.dart';
 
 /// Adapter for ProxyCore external library
 /// Encapsulates all direct interactions with the begzar_engine package
@@ -147,6 +145,7 @@ class ProxyCoreAdapter {
   Future<void> startVpnMode(
     ProxyConfigEntity config, {
     String dnsServer = '8.8.8.8',
+    String secondaryDnsServer = '',
     AppRouting appRouting = AppRouting.none,
     CustomRoutingRules customRouting = CustomRoutingRules.empty,
   }) async {
@@ -156,6 +155,7 @@ class ProxyCoreAdapter {
           shareLink: config.url,
           platform: defaultTargetPlatform,
           dnsServer: dnsServer,
+          secondaryDnsServer: secondaryDnsServer,
           customRouting: customRouting,
         ),
       );
@@ -191,28 +191,23 @@ class ProxyCoreAdapter {
     }
   }
 
-  /// How long Apple waits for the tunnel when the WARP engine starts it.
+  /// How long Apple waits for the tunnel when a chain starts it.
   ///
-  /// Longer than xray's: a first start registers an identity with
-  /// Cloudflare, and a Psiphon mode then waits for Psiphon, whose own limit
-  /// for finding a tunnel is a minute.
-  static const _warpTunnelTimeout = Duration(seconds: 75);
+  /// Longer than xray's: a first WARP or MASQUE exit registers an identity
+  /// with Cloudflare before the chain reports itself up.
+  static const _chainTunnelTimeout = Duration(seconds: 75);
 
-  /// Starts the WARP engine in [mode] (Experimental settings), on the same
-  /// port and through the same tunnel as xray.
+  /// Starts a Scratchpad chain on the engine's chain provider, from the
+  /// payload [chainEnginePayload] wrote, on the same port and through the
+  /// same tunnel as every other engine.
   ///
-  /// [vpnMode] false is Android's Proxy Only: the engine serves SOCKS on
-  /// [socksPort] and no tunnel opens. Apple has no such mode, so there it is
-  /// always the tunnel. Custom routing rules and ad blocking are xray
-  /// features this engine does not have; app routing is the VPN service's,
-  /// so it still applies.
-  ///
-  /// Throws [VpnPermissionFailure] when the system refuses the VPN profile,
-  /// as [startVpnMode] does.
-  Future<void> startWarpMode(
-    WarpMode mode, {
+  /// [vpnMode] false is Android's Proxy Only: the engine serves SOCKS on the
+  /// allocated port and no tunnel opens; Apple has no such mode, so there it
+  /// is always the tunnel. The engine only reports a chain up once a request
+  /// has crossed it, so Apple waits [_chainTunnelTimeout] for it.
+  Future<void> startChainMode(
+    String payload, {
     required bool vpnMode,
-    String dnsServer = '1.1.1.1',
     int socksPort = 2080,
     AppRouting appRouting = AppRouting.none,
   }) async {
@@ -220,19 +215,17 @@ class ProxyCoreAdapter {
     final tunnel = vpnMode || apple;
     try {
       final dir = await getApplicationDocumentsDirectory().then((d) => d.path);
-      final payload = warpEnginePayload(mode, dnsServer: dnsServer);
-      _log.trace('warp.start', {'mode': mode.engineName, 'tunnel': tunnel});
-
+      _log.trace('chain.start', {'tunnel': tunnel});
       final config = tunnel
           ? BegzarEngineConfig.inShieldMode(
-              engine: EngineNames.warp,
+              engine: EngineNames.chain,
               dir: dir,
               config: payload,
               excludedPackages: appRouting.bypassing,
               allowedPackages: appRouting.onlyThrough,
             )
           : BegzarEngineConfig.inRelayMode(
-              engine: EngineNames.warp,
+              engine: EngineNames.chain,
               dir: dir,
               config: payload,
               tunnelPort: socksPort,
@@ -241,18 +234,17 @@ class ProxyCoreAdapter {
         config,
         notification: tunnelNotificationText(l10n, vpnMode: tunnel),
       );
-
       if (apple) {
-        _log.trace('warp.awaitTunnel', {'platform': 'apple'});
-        await _waitForIosTunnelConnected(timeout: _warpTunnelTimeout);
+        _log.trace('chain.awaitTunnel', {'platform': 'apple'});
+        await _waitForIosTunnelConnected(timeout: _chainTunnelTimeout);
       }
     } catch (e) {
       if (isVpnPermissionRefusal(e)) {
-        _log.error('warp.permissionDenied');
+        _log.error('chain.permissionDenied');
         throw VpnPermissionFailure('VPN permission denied: $e');
       }
-      _log.error('warp.startThrew', {'type': e.runtimeType}, e);
-      throw Exception('Failed to start WARP: $e');
+      _log.error('chain.startThrew', {'type': e.runtimeType}, e);
+      throw Exception('Failed to start the chain: $e');
     }
   }
 
@@ -268,6 +260,7 @@ class ProxyCoreAdapter {
   Future<void> startProxyMode(
     ProxyConfigEntity config, {
     String dnsServer = '8.8.8.8',
+    String secondaryDnsServer = '',
     int socksPort = 2080,
     String listenAddress = '127.0.0.1',
     CustomRoutingRules customRouting = CustomRoutingRules.empty,
@@ -280,6 +273,7 @@ class ProxyCoreAdapter {
       await startVpnMode(
         config,
         dnsServer: dnsServer,
+        secondaryDnsServer: secondaryDnsServer,
         customRouting: customRouting,
       );
       return;
@@ -303,6 +297,7 @@ class ProxyCoreAdapter {
           socksPort: socksPort,
           listenAddress: listenAddress,
           dnsServer: dnsServer,
+          secondaryDnsServer: secondaryDnsServer,
           customRouting: customRouting,
           httpPort: httpPort,
           appRouting: engineRouting,
@@ -334,6 +329,7 @@ class ProxyCoreAdapter {
   Future<void> startTestMode(
     ProxyConfigEntity config, {
     String dnsServer = '8.8.8.8',
+    String secondaryDnsServer = '',
     CustomRoutingRules customRouting = CustomRoutingRules.empty,
   }) async {
     try {
@@ -346,11 +342,13 @@ class ProxyCoreAdapter {
                 shareLink: config.url,
                 platform: defaultTargetPlatform,
                 dnsServer: dnsServer,
+                secondaryDnsServer: secondaryDnsServer,
                 customRouting: customRouting,
               )
             : engineConfigRequest(
                 shareLink: config.url,
                 dnsServer: dnsServer,
+                secondaryDnsServer: secondaryDnsServer,
                 customRouting: customRouting,
               ),
       );

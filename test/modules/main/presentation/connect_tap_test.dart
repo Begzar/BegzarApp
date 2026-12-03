@@ -1,11 +1,16 @@
+import 'package:begzar/core/domain/errors/user_facing_error_keys.dart';
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:begzar/core/errors/api_failure.dart';
 import 'package:begzar/core/data/local/secure_storage/flutter_secure_storage_provider.dart';
 import 'package:begzar/core/services/analytics_service.dart';
 import 'package:begzar/modules/connection/domain/errors/connection_failure.dart';
+import 'package:begzar/modules/scratchpad/data/dtos/scratchpad_profile_dto.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/chain_plan.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/scratchpad_profile.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/source_kind.dart';
 import 'package:begzar/modules/settings/di/settings_providers.dart';
-import 'package:begzar/modules/settings/domain/entities/warp_mode.dart';
 import 'package:begzar/core/providers/api_provider.dart';
 import 'package:begzar/core/services/release_hint_bus.dart';
 import 'package:begzar/modules/app_update/presentation/controllers/force_update_notifier.dart';
@@ -580,19 +585,42 @@ void main() {
     );
   });
 
-  // Experimental settings send a free connect to the WARP engine. Only a free
-  // one, and only where the engine is built in.
-  group('Experimental settings', () {
-    const on = {
-      'settings_experimental': 'true',
-      'settings_warp_mode': 'masque-psiphon',
+  // Scratchpad, switched on, replaces quick connect with the user's chains,
+  // tried in order; switched off, it changes nothing.
+  group('Scratchpad', () {
+    ChainHop hop(SourceKind kind) => ChainHop(id: kind.name, kind: kind);
+
+    Map<String, String> stored(
+      List<List<SourceKind>> chains, {
+      bool enabled = true,
+      FallbackPolicy fallback = FallbackPolicy.nextChain,
+    }) => {
+      'scratchpad_profile': jsonEncode(
+        ScratchpadProfileDto.toJson(
+          ScratchpadProfile(
+            enabled: enabled,
+            traffic: TrafficPlan(fallback: fallback),
+            chains: [
+              for (final (i, kinds) in chains.indexed)
+                ScratchpadChain(
+                  id: 'c$i',
+                  hops: [for (final k in kinds) hop(k)],
+                ),
+            ],
+          ),
+        ),
+      ),
     };
 
-    test('a free user connects on WARP in the stored mode', () async {
+    test('a free server then WARP dials as one chain', () async {
       final analytics = RecordingAnalytics();
-      connections = FakeConnectionRepository();
+      connections = FakeConnectionRepository(
+        testVerdicts: {kFreeTierConfigName: right(true)},
+      );
       buildContainer(
-        settings: on,
+        settings: stored([
+          [SourceKind.begzarFree, SourceKind.warp],
+        ]),
         experimentalSupported: true,
         analytics: analytics,
       );
@@ -603,44 +631,87 @@ void main() {
         container.read(connectionProvider).status,
         ConnectionStatus.connected,
       );
-      expect(connections.warpModes, [WarpMode.masquePsiphon]);
-      expect(
-        apiV2.fetchCount,
-        0,
-        reason: 'a WARP connect has no server list to ask for',
-      );
+      final plan = connections.chainPlans.single;
+      expect(plan.hops.map((h) => h.hop.kind), [
+        SourceKind.begzarFree,
+        SourceKind.warp,
+      ]);
+      expect((plan.hops.first as ServerHop).config.name, kFreeTierConfigName);
       expect(connections.connectedConfigNames, isEmpty);
       expect(analytics.callsTo(#logUserConnected), [
-        {#configName: 'warp:masque_psiphon', #connectionMode: 'vpn'},
+        {#configName: 'scratchpad:begzarFree>warp', #connectionMode: 'vpn'},
       ]);
     });
 
-    test('a subscriber is never moved off the premium path', () async {
-      connections = FakeConnectionRepository(
-        testVerdicts: {'Alpha · Main': right(true)},
-      );
+    test('on with no chain it can run, it says so and dials nothing', () async {
+      connections = FakeConnectionRepository();
       buildContainer(
-        session: _session(entitled: true),
-        settings: on,
+        // One chain, and that one empty: nothing a connect could try.
+        settings: stored([[]]),
         experimentalSupported: true,
       );
       await settlePremium();
 
-      expect(await tap(), ConnectTapOutcome.connecting);
-      expect(connections.warpModes, isEmpty);
-      expect(connections.testedConfigNames, contains('Alpha · Main'));
+      await tap();
+      final state = container.read(connectionProvider);
+      expect(state.status, ConnectionStatus.error);
+      expect(state.errorMessage, UserFacingErrorKeys.scratchpadNoChains);
+      expect(connections.chainPlans, isEmpty);
     });
 
-    test('a platform without the engine keeps the free server list', () async {
-      connections = FakeConnectionRepository(
-        testVerdicts: {kFreeTierConfigName: right(true)},
+    test('a chain that does not come up hands over to the next', () async {
+      connections = FakeConnectionRepository()
+        ..chainResults.add(left(const ProxyTestFailure()));
+      buildContainer(
+        settings: stored([
+          [SourceKind.masque],
+          [SourceKind.warp],
+        ]),
+        experimentalSupported: true,
       );
-      buildContainer(settings: on);
       await settlePremium();
 
-      expect(await tap(), ConnectTapOutcome.connecting);
-      expect(connections.warpModes, isEmpty);
-      expect(connections.connectedConfigNames, [kFreeTierConfigName]);
+      await tap();
+      expect(connections.chainPlans.map((p) => p.chain.id), ['c0', 'c1']);
+      expect(
+        container.read(connectionProvider).status,
+        ConnectionStatus.connected,
+      );
+    });
+
+    test('stop at the first failure tries one chain only', () async {
+      connections = FakeConnectionRepository()
+        ..chainResults.add(left(const ProxyTestFailure()));
+      buildContainer(
+        settings: stored([
+          [SourceKind.masque],
+          [SourceKind.warp],
+        ], fallback: FallbackPolicy.stop),
+        experimentalSupported: true,
+      );
+      await settlePremium();
+
+      await tap();
+      expect(connections.chainPlans, hasLength(1));
+      final state = container.read(connectionProvider);
+      expect(state.status, ConnectionStatus.error);
+      expect(state.errorMessage, const ProxyTestFailure().userFacingKey);
+    });
+
+    test('a free account skips a premium chain without asking', () async {
+      connections = FakeConnectionRepository();
+      buildContainer(
+        settings: stored([
+          [SourceKind.begzarPremium, SourceKind.warp],
+          [SourceKind.warp],
+        ]),
+        experimentalSupported: true,
+      );
+      await settlePremium();
+
+      await tap();
+      expect(connections.chainPlans.map((p) => p.chain.id), ['c1']);
+      expect(premium.fetchServersCount, 0);
     });
 
     test('switched off, a free user keeps the free server list', () async {
@@ -648,40 +719,40 @@ void main() {
         testVerdicts: {kFreeTierConfigName: right(true)},
       );
       buildContainer(
-        settings: const {'settings_experimental': 'false'},
+        settings: stored([
+          [SourceKind.warp],
+        ], enabled: false),
         experimentalSupported: true,
-      );
-      await settlePremium();
-
-      expect(await tap(), ConnectTapOutcome.connecting);
-      expect(connections.warpModes, isEmpty);
-      expect(connections.connectedConfigNames, [kFreeTierConfigName]);
-    });
-
-    test('a WARP engine that will not start fails the connect', () async {
-      final analytics = RecordingAnalytics();
-      connections = FakeConnectionRepository()
-        ..warpResult = left(const ProxyTestFailure());
-      buildContainer(
-        settings: on,
-        experimentalSupported: true,
-        analytics: analytics,
       );
       await settlePremium();
 
       await tap();
-      final state = container.read(connectionProvider);
-      expect(state.status, ConnectionStatus.error);
-      expect(state.errorMessage, const ProxyTestFailure().userFacingKey);
-      expect(analytics.callsTo(#logUserConnected), isEmpty);
-      expect(analytics.callsTo(#logConnectionFailed), [
-        {
-          #reason: const ProxyTestFailure().userFacingKey,
-          #selection: ConnectSelection.auto,
-          #configName: null,
-        },
-      ]);
+      expect(connections.chainPlans, isEmpty);
+      expect(connections.connectedConfigNames, [kFreeTierConfigName]);
     });
+  });
+
+  // Experimental settings used to send a free connect to the WARP engine.
+  // Scratchpad does that now, and a switch an older build left on is ignored.
+  test('a stored Experimental switch no longer moves a free connect', () async {
+    connections = FakeConnectionRepository(
+      testVerdicts: {kFreeTierConfigName: right(true)},
+    );
+    buildContainer(
+      settings: {
+        'settings_experimental': 'true',
+        'settings_warp_mode': 'masque-psiphon',
+        // Scratchpad switched off, as the user may leave it.
+        'scratchpad_profile': jsonEncode(
+          ScratchpadProfileDto.toJson(const ScratchpadProfile()),
+        ),
+      },
+      experimentalSupported: true,
+    );
+    await settlePremium();
+
+    expect(await tap(), ConnectTapOutcome.connecting);
+    expect(connections.connectedConfigNames, [kFreeTierConfigName]);
   });
 
   test('a tap while connected disconnects', () async {

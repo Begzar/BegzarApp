@@ -174,38 +174,6 @@ class AppLocalizationsRu extends AppLocalizations {
   String get settingsCategoryNetwork => 'Сеть';
 
   @override
-  String get settingsCategoryExperimental => 'Экспериментальное';
-
-  @override
-  String get experimentalTitle => 'Экспериментальные настройки';
-
-  @override
-  String get experimentalEnabled =>
-      'Бесплатное подключение идёт через Cloudflare WARP';
-
-  @override
-  String get experimentalDisabled =>
-      'Бесплатное подключение идёт через серверы Begzar';
-
-  @override
-  String get warpModeTitle => 'Режим WARP';
-
-  @override
-  String get warpModeMasque => 'MASQUE';
-
-  @override
-  String get warpModeWarp => 'WireGuard';
-
-  @override
-  String get warpModeGool => 'WARP внутри WARP';
-
-  @override
-  String get warpModeMasquePsiphon => 'Psiphon через MASQUE';
-
-  @override
-  String get warpModePsiphon => 'Psiphon через WARP';
-
-  @override
   String get languageTitle => 'Язык';
 
   @override
@@ -478,13 +446,29 @@ class AppLocalizationsRu extends AppLocalizations {
   String get dnsDialogTitle => 'DNS-сервер';
 
   @override
-  String get dnsDialogPrompt => 'Введите IP-адрес DNS-сервера:';
+  String get dnsDialogPrompt =>
+      'Введите IP-адрес каждого DNS-сервера. Дополнительный используется, когда основной не отвечает.';
 
   @override
   String get dnsDialogCommon => 'Популярные DNS-серверы:';
 
   @override
   String get dnsDialogInvalid => 'Введите IP-адрес, например 8.8.8.8';
+
+  @override
+  String get dnsDialogInvalidSecondary =>
+      'Введите IP-адрес, например 8.8.4.4, или оставьте поле пустым';
+
+  @override
+  String get dnsPrimaryLabel => 'Основной DNS';
+
+  @override
+  String get dnsSecondaryLabel => 'Дополнительный DNS (необязательно)';
+
+  @override
+  String dnsServerPair(String primary, String secondary) {
+    return '$primary, $secondary';
+  }
 
   @override
   String get languageDialogTitle => 'Выберите язык';
@@ -1531,4 +1515,329 @@ class AppLocalizationsRu extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get settingsCategoryAdvanced => 'Advanced';
+
+  @override
+  String get scratchpadTitle => 'Scratchpad';
+
+  @override
+  String get scratchpadTileOff => 'Off · Build your own multi-hop connections';
+
+  @override
+  String get scratchpadUseTitle => 'Use Scratchpad';
+
+  @override
+  String get scratchpadUseOn => 'Connecting runs your chains, top first';
+
+  @override
+  String get scratchpadUseOff =>
+      'Begzar connects as usual. Your chains are kept.';
+
+  @override
+  String get scratchpadChainsSection => 'Chains';
+
+  @override
+  String get scratchpadChainsHint =>
+      'Tried from the top. Drag the handle to change the order.';
+
+  @override
+  String get scratchpadAddChain => 'New chain';
+
+  @override
+  String get scratchpadNoChains =>
+      'No chains yet. A chain is a path out: each hop rides through the one before it.';
+
+  @override
+  String get scratchpadEmptyChainName => 'Empty chain';
+
+  @override
+  String get scratchpadDevice => 'This device';
+
+  @override
+  String get scratchpadInternet => 'Internet';
+
+  @override
+  String get scratchpadTrafficSection => 'Traffic';
+
+  @override
+  String get scratchpadInbound => 'Inbound';
+
+  @override
+  String get scratchpadInboundTun => 'Whole device';
+
+  @override
+  String get scratchpadInboundProxy => 'Local proxy only';
+
+  @override
+  String get scratchpadDns => 'DNS';
+
+  @override
+  String get scratchpadDnsChain => 'Through the chain';
+
+  @override
+  String get scratchpadDnsDirect => 'Direct';
+
+  @override
+  String get scratchpadUdp => 'UDP';
+
+  @override
+  String get scratchpadUdpAllow => 'Allowed';
+
+  @override
+  String get scratchpadUdpBlock => 'Blocked';
+
+  @override
+  String get scratchpadSniffing => 'Sniff domains';
+
+  @override
+  String get scratchpadSniffingHint =>
+      'Routing rules see names, not only addresses';
+
+  @override
+  String get scratchpadFallback => 'When a chain fails';
+
+  @override
+  String get scratchpadFallbackNext => 'Try the next one';
+
+  @override
+  String get scratchpadFallbackStop => 'Stop';
+
+  @override
+  String get scratchpadChainOff => 'Off';
+
+  @override
+  String get scratchpadIssueEmpty => 'Add a hop to use this chain';
+
+  @override
+  String scratchpadTooManyTunnels(int max) {
+    return 'This device runs up to $max WARP or MASQUE hops in a chain';
+  }
+
+  @override
+  String get scratchpadIssueIncomplete => 'A hop is missing required details';
+
+  @override
+  String get scratchpadAddHop => 'Add hop';
+
+  @override
+  String get scratchpadAddHopTitle => 'Add a hop';
+
+  @override
+  String scratchpadAddHopFull(int max) {
+    return 'A chain holds up to $max hops';
+  }
+
+  @override
+  String get scratchpadNestedNote =>
+      'Here it reaches Cloudflare through the hop before it, so it skips the scan and obfuscation and sizes itself to fit.';
+
+  @override
+  String get scratchpadRename => 'Rename';
+
+  @override
+  String get scratchpadRenameHint => 'Leave empty to name it after its hops';
+
+  @override
+  String get scratchpadSave => 'Save';
+
+  @override
+  String get scratchpadCancel => 'Cancel';
+
+  @override
+  String get scratchpadDeleteChain => 'Delete chain';
+
+  @override
+  String get scratchpadChainDeleted => 'Chain deleted';
+
+  @override
+  String get scratchpadUndo => 'Undo';
+
+  @override
+  String get scratchpadRemoveHop => 'Remove hop';
+
+  @override
+  String get scratchpadHopEntry => 'Entry';
+
+  @override
+  String get scratchpadHopExit => 'Exit';
+
+  @override
+  String get scratchpadHopOnly => 'Entry and exit';
+
+  @override
+  String scratchpadHopMiddle(int n) {
+    return 'Hop $n';
+  }
+
+  @override
+  String get scratchpadPremiumBadge => 'Premium';
+
+  @override
+  String get scratchpadServerlessBadge => 'Serverless';
+
+  @override
+  String get scratchpadOptional => 'Optional';
+
+  @override
+  String get scratchpadRequired => 'Required';
+
+  @override
+  String get scratchpadDone => 'Done';
+
+  @override
+  String get sourceBegzarPremium => 'Begzar Premium';
+
+  @override
+  String get sourceBegzarPremiumBlurb =>
+      'Your subscription\'s servers, checked with Begzar on every connect';
+
+  @override
+  String get sourceBegzarFree => 'Begzar Free';
+
+  @override
+  String get sourceBegzarFreeBlurb => 'Begzar\'s free servers';
+
+  @override
+  String get sourceWarpBlurb =>
+      'Cloudflare WARP over WireGuard. No server needed.';
+
+  @override
+  String get sourceMasqueBlurb =>
+      'Cloudflare WARP over HTTP/3 or HTTP/2. No server needed.';
+
+  @override
+  String get optionServerPick => 'Server';
+
+  @override
+  String get optionProtocol => 'Protocol';
+
+  @override
+  String get optionProfile => 'Profile';
+
+  @override
+  String get optionLicense => 'WARP+ key';
+
+  @override
+  String get optionPrivateKey => 'Private key';
+
+  @override
+  String get optionPeerPublicKey => 'Peer public key';
+
+  @override
+  String get optionLocalAddressV4 => 'Address (IPv4)';
+
+  @override
+  String get optionLocalAddressV6 => 'Address (IPv6)';
+
+  @override
+  String get optionReserved => 'Reserved bytes';
+
+  @override
+  String get optionTransport => 'Transport';
+
+  @override
+  String get optionEndpointMode => 'Endpoint';
+
+  @override
+  String get optionEndpoint => 'Endpoint address';
+
+  @override
+  String get optionIpFamily => 'IP version';
+
+  @override
+  String get optionSni => 'SNI';
+
+  @override
+  String get optionObfuscate => 'Obfuscate handshake';
+
+  @override
+  String get optionObfuscateHint =>
+      'Sends junk packets first, so filters miss the handshake';
+
+  @override
+  String get optionMtu => 'MTU';
+
+  @override
+  String optionMtuRange(int min, int max) {
+    return 'Between $min and $max';
+  }
+
+  @override
+  String get choiceFastest => 'Fastest';
+
+  @override
+  String get choiceRandom => 'Random';
+
+  @override
+  String get choiceLastUsed => 'Last used';
+
+  @override
+  String get choiceAnyProtocol => 'Any';
+
+  @override
+  String get choiceAppDefault => 'App default';
+
+  @override
+  String get choiceCustom => 'Custom';
+
+  @override
+  String get choiceAutoScan => 'Auto-scan';
+
+  @override
+  String get choiceManual => 'Manual';
+
+  @override
+  String get choiceAuto => 'Auto';
+
+  @override
+  String scratchpadTileOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'On · $count chains ready',
+      one: 'On · 1 chain ready',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scratchpadTrafficNote =>
+      'UDP, sniffing and routing rules take effect on chains that end at a Begzar server, or at WARP right after one.';
+
+  @override
+  String get errScratchpadNoChains =>
+      'Scratchpad включён, но ни одна цепочка не готова. Включите цепочку или выключите Scratchpad.';
+
+  @override
+  String get errScratchpadLocationEmpty =>
+      'В локации, через которую идёт эта цепочка, сейчас нет серверов';
+
+  @override
+  String get scratchpadEditHop => 'Edit hop';
+
+  @override
+  String get optionLocation => 'Location';
+
+  @override
+  String get choiceLocation => 'A location';
+
+  @override
+  String get scratchpadPickLocation => 'Choose a location';
+
+  @override
+  String get errScratchpadNoLocations =>
+      'Пока нет локаций. Проверьте подписку и подключение, затем попробуйте снова.';
+
+  @override
+  String get errNoPremiumMembership => 'У вас нет подписки Begzar Premium';
+
+  @override
+  String get scratchpadKeepOneChain =>
+      'Scratchpad needs at least one chain that can run. Switch Scratchpad off first.';
+
+  @override
+  String get scratchpadNeedsChain =>
+      'Add a chain that can run before switching Scratchpad on.';
 }

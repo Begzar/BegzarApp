@@ -58,16 +58,6 @@
   "settingsCategoryGeneral": "General",
   "settingsCategoryConnection": "Connection",
   "settingsCategoryNetwork": "Network",
-  "settingsCategoryExperimental": "Experimental",
-  "experimentalTitle": "Experimental settings",
-  "experimentalEnabled": "Free connections use Cloudflare WARP",
-  "experimentalDisabled": "Free connections use Begzar's servers",
-  "warpModeTitle": "WARP mode",
-  "warpModeMasque": "MASQUE",
-  "warpModeWarp": "WireGuard",
-  "warpModeGool": "WARP in WARP",
-  "warpModeMasquePsiphon": "Psiphon over MASQUE",
-  "warpModePsiphon": "Psiphon over WARP",
   "languageTitle": "Language",
   "languageSubtitle": "Change app language",
   "themeTitle": "Theme",
@@ -207,9 +197,24 @@
   "routingEmptyProxy": "No proxy routes yet",
   "settingsInfoReconnect": "Changes will apply after reconnecting VPN",
   "dnsDialogTitle": "DNS Server",
-  "dnsDialogPrompt": "Enter DNS server IP address:",
+  "dnsDialogPrompt": "Enter the IP address of each DNS server. The secondary is asked when the primary does not answer.",
   "dnsDialogCommon": "Common DNS servers:",
   "dnsDialogInvalid": "Enter an IP address, such as 8.8.8.8",
+  "dnsDialogInvalidSecondary": "Enter an IP address, such as 8.8.4.4, or leave it empty",
+  "dnsPrimaryLabel": "Primary DNS",
+  "dnsSecondaryLabel": "Secondary DNS (optional)",
+  "dnsServerPair": "{primary}, {secondary}",
+  "@dnsServerPair": {
+    "description": "The DNS row's subtitle when a secondary resolver is set.",
+    "placeholders": {
+      "primary": {
+        "type": "String"
+      },
+      "secondary": {
+        "type": "String"
+      }
+    }
+  },
   "languageDialogTitle": "Select Language",
   "languageChoiceHint": "You can change this later in Settings",
   "languageContinue": "Continue",
@@ -710,5 +715,141 @@
         "format": "decimalPattern"
       }
     }
-  }
+  },
+  "settingsCategoryAdvanced": "Advanced",
+  "scratchpadTitle": "Scratchpad",
+  "scratchpadTileOff": "Off · Build your own multi-hop connections",
+  "scratchpadUseTitle": "Use Scratchpad",
+  "scratchpadUseOn": "Connecting runs your chains, top first",
+  "scratchpadUseOff": "Begzar connects as usual. Your chains are kept.",
+  "scratchpadChainsSection": "Chains",
+  "scratchpadChainsHint": "Tried from the top. Drag the handle to change the order.",
+  "scratchpadAddChain": "New chain",
+  "scratchpadNoChains": "No chains yet. A chain is a path out: each hop rides through the one before it.",
+  "scratchpadEmptyChainName": "Empty chain",
+  "scratchpadDevice": "This device",
+  "scratchpadInternet": "Internet",
+  "scratchpadTrafficSection": "Traffic",
+  "scratchpadInbound": "Inbound",
+  "scratchpadInboundTun": "Whole device",
+  "scratchpadInboundProxy": "Local proxy only",
+  "scratchpadDns": "DNS",
+  "scratchpadDnsChain": "Through the chain",
+  "scratchpadDnsDirect": "Direct",
+  "scratchpadUdp": "UDP",
+  "scratchpadUdpAllow": "Allowed",
+  "scratchpadUdpBlock": "Blocked",
+  "scratchpadSniffing": "Sniff domains",
+  "scratchpadSniffingHint": "Routing rules see names, not only addresses",
+  "scratchpadFallback": "When a chain fails",
+  "scratchpadFallbackNext": "Try the next one",
+  "scratchpadFallbackStop": "Stop",
+  "scratchpadChainOff": "Off",
+  "scratchpadIssueEmpty": "Add a hop to use this chain",
+  "scratchpadTooManyTunnels": "This device runs up to {max} WARP or MASQUE hops in a chain",
+  "@scratchpadTooManyTunnels": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "scratchpadIssueIncomplete": "A hop is missing required details",
+  "scratchpadAddHop": "Add hop",
+  "scratchpadAddHopTitle": "Add a hop",
+  "scratchpadAddHopFull": "A chain holds up to {max} hops",
+  "@scratchpadAddHopFull": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "scratchpadNestedNote": "Here it reaches Cloudflare through the hop before it, so it skips the scan and obfuscation and sizes itself to fit.",
+  "scratchpadRename": "Rename",
+  "scratchpadRenameHint": "Leave empty to name it after its hops",
+  "scratchpadSave": "Save",
+  "scratchpadCancel": "Cancel",
+  "scratchpadDeleteChain": "Delete chain",
+  "scratchpadChainDeleted": "Chain deleted",
+  "scratchpadUndo": "Undo",
+  "scratchpadRemoveHop": "Remove hop",
+  "scratchpadHopEntry": "Entry",
+  "scratchpadHopExit": "Exit",
+  "scratchpadHopOnly": "Entry and exit",
+  "scratchpadHopMiddle": "Hop {n}",
+  "@scratchpadHopMiddle": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "scratchpadPremiumBadge": "Premium",
+  "scratchpadServerlessBadge": "Serverless",
+  "scratchpadOptional": "Optional",
+  "scratchpadRequired": "Required",
+  "scratchpadDone": "Done",
+  "sourceBegzarPremium": "Begzar Premium",
+  "sourceBegzarPremiumBlurb": "Your subscription's servers, checked with Begzar on every connect",
+  "sourceBegzarFree": "Begzar Free",
+  "sourceBegzarFreeBlurb": "Begzar's free servers",
+  "sourceWarpBlurb": "Cloudflare WARP over WireGuard. No server needed.",
+  "sourceMasqueBlurb": "Cloudflare WARP over HTTP/3 or HTTP/2. No server needed.",
+  "optionServerPick": "Server",
+  "optionProtocol": "Protocol",
+  "optionProfile": "Profile",
+  "optionLicense": "WARP+ key",
+  "optionPrivateKey": "Private key",
+  "optionPeerPublicKey": "Peer public key",
+  "optionLocalAddressV4": "Address (IPv4)",
+  "optionLocalAddressV6": "Address (IPv6)",
+  "optionReserved": "Reserved bytes",
+  "optionTransport": "Transport",
+  "optionEndpointMode": "Endpoint",
+  "optionEndpoint": "Endpoint address",
+  "optionIpFamily": "IP version",
+  "optionSni": "SNI",
+  "optionObfuscate": "Obfuscate handshake",
+  "optionObfuscateHint": "Sends junk packets first, so filters miss the handshake",
+  "optionMtu": "MTU",
+  "optionMtuRange": "Between {min} and {max}",
+  "@optionMtuRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "choiceFastest": "Fastest",
+  "choiceRandom": "Random",
+  "choiceLastUsed": "Last used",
+  "choiceAnyProtocol": "Any",
+  "choiceAppDefault": "App default",
+  "choiceCustom": "Custom",
+  "choiceAutoScan": "Auto-scan",
+  "choiceManual": "Manual",
+  "choiceAuto": "Auto",
+  "scratchpadTileOn": "{count, plural, =1{On · 1 chain ready} other{On · {count} chains ready}}",
+  "@scratchpadTileOn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "scratchpadTrafficNote": "UDP, sniffing and routing rules take effect on chains that end at a Begzar server, or at WARP right after one.",
+  "errScratchpadNoChains": "Scratchpad is on, but no chain is ready to run. Turn a chain on, or switch Scratchpad off.",
+  "errScratchpadLocationEmpty": "The location this chain goes through has no servers right now",
+  "scratchpadEditHop": "Edit hop",
+  "optionLocation": "Location",
+  "choiceLocation": "A location",
+  "scratchpadPickLocation": "Choose a location",
+  "errScratchpadNoLocations": "No locations to show yet. Check your subscription and connection, then try again.",
+  "errNoPremiumMembership": "You don't have a Begzar Premium membership",
+  "scratchpadKeepOneChain": "Scratchpad needs at least one chain that can run. Switch Scratchpad off first.",
+  "scratchpadNeedsChain": "Add a chain that can run before switching Scratchpad on."
 }

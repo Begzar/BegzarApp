@@ -93,6 +93,11 @@ FEATURE_NAME = "Begzar"
 FEATURE_FONT = "assets/fonts/Poppins-SemiBold.ttf"
 FEATURE_TEXT_COLOR = (0x1B, 0x1A, 0x20)
 FEATURE_ACCENT = (0x17, 0x6D, 0xB4)  # the wing streak blue
+# Android TV's launcher banner: 320x180 at xhdpi, drawn on the dark field so
+# it sits with the other banners on a TV's home screen.
+TV_BANNER_DP = (160, 90)
+TV_BANNER_DENSITIES = {"xhdpi": 2.0, "xxhdpi": 3.0}
+TV_BANNER_TEXT_COLOR = (0xF4, 0xF4, 0xF5)
 
 
 def coords(width: int, height: int) -> tuple[np.ndarray, np.ndarray]:
@@ -408,6 +413,40 @@ def feature_graphic(bird: Bird, repo: Path) -> Image.Image:
     return canvas.convert("RGB")
 
 
+def tv_banner(bird: Bird, repo: Path, scale: float) -> Image.Image:
+    """The Android TV launcher banner: the white bird and the app's name on
+    the dark field, the same arrangement as the feature graphic."""
+    width, height = (round(side * scale) for side in TV_BANNER_DP)
+    canvas = Image.fromarray(
+        np.round(field_rgb(width, height, DARK_FIELD_TOP, DARK_FIELD_BOTTOM)).astype(np.uint8), "RGB"
+    ).convert("RGBA")
+
+    sprite = bird.scaled(round(height * 0.62), treatment="invert")
+    canvas.paste(sprite, (width - sprite.width - round(width * 0.07), (height - sprite.height) // 2), sprite)
+
+    font = ImageFont.truetype(str(repo / FEATURE_FONT), size=round(height * 0.24))
+    draw = ImageDraw.Draw(canvas)
+    text_box = draw.textbbox((0, 0), FEATURE_NAME, font=font)
+    text_x = round(width * 0.09)
+    text_y = (height - (text_box[3] - text_box[1])) // 2 - text_box[1] - round(height * 0.04)
+    draw.text((text_x, text_y), FEATURE_NAME, font=font, fill=TV_BANNER_TEXT_COLOR)
+
+    bar_h = max(2, round(height * 0.035))
+    bar_y = text_y + text_box[3] + round(height * 0.07)
+    draw.rounded_rectangle(
+        (text_x + 1, bar_y, text_x + 1 + round(width * 0.22), bar_y + bar_h),
+        radius=bar_h // 2,
+        fill=FEATURE_ACCENT,
+    )
+    return canvas.convert("RGB")
+
+
+def write_tv_banners(repo: Path, bird: Bird) -> None:
+    res = repo / "android/app/src/main/res"
+    for density, factor in TV_BANNER_DENSITIES.items():
+        save_png(tv_banner(bird, repo, factor), res / f"drawable-{density}/tv_banner.png")
+
+
 def generate(repo: Path, preview: Path | None) -> None:
     bird = Bird(Path(__file__).resolve().parent / "bird_source.png")
     res = repo / "android/app/src/main/res"
@@ -493,6 +532,7 @@ def generate(repo: Path, preview: Path | None) -> None:
     # Store assets.
     save_png(master.resize((PLAY_ICON_SIZE,) * 2, Image.LANCZOS), repo / "store/play_icon_512.png")
     save_png(feature_graphic(bird, repo), repo / "store/feature_graphic_1024x500.png")
+    write_tv_banners(repo, bird)
 
     if preview:
         checker = Image.new("RGB", (192, 192), (150, 150, 150))

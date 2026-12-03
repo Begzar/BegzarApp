@@ -243,8 +243,13 @@ class FakePremiumRepository implements PremiumRepository {
       removeDeviceResult ?? right(0);
 
   @override
-  Future<Either<ApiFailure, List<PremiumServer>>> fetchServers() async =>
-      serversResult ?? right(const <PremiumServer>[]);
+  Future<Either<ApiFailure, List<PremiumServer>>> fetchServers() async {
+    fetchServersCount++;
+    return serversResult ?? right(const <PremiumServer>[]);
+  }
+
+  /// How many times [fetchServers] was called.
+  int fetchServersCount = 0;
 
   @override
   Future<String> deviceId() async => deviceIdentifier;

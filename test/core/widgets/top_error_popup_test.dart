@@ -216,4 +216,39 @@ void main() {
       await _expectSelfDismissal(tester, second);
     });
   });
+
+  // A notice can offer the change back: Chain deleted, Undo.
+  testWidgets('a notice runs its action and leaves the screen', (tester) async {
+    var undone = 0;
+    await tester.pumpWidget(
+      ScreenUtilInit(
+        designSize: const Size(390, 844),
+        builder: (context, _) => MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: TextButton(
+                  onPressed: () => showTopNoticePopup(
+                    context,
+                    'Chain deleted',
+                    action: (label: 'Undo', onPressed: () => undone++),
+                  ),
+                  child: const Text('delete'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.text('delete'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chain deleted'), findsOneWidget);
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(undone, 1);
+    expect(find.text('Chain deleted'), findsNothing);
+  });
 }

@@ -1,3 +1,4 @@
+import 'package:begzar/core/widgets/focusable_tap.dart';
 import 'package:begzar/core/layout/app_layout.dart';
 import 'package:begzar/core/theme/app_palette.dart';
 import 'package:flutter/material.dart';
@@ -351,7 +352,7 @@ class InkSegmented<T> extends StatelessWidget {
                       child: Semantics(
                         button: true,
                         selected: segment.value == selected,
-                        child: GestureDetector(
+                        child: FocusableTap(
                           behavior: HitTestBehavior.opaque,
                           onTap: () => onChanged(segment.value),
                           child: Row(

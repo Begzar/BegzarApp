@@ -1,3 +1,4 @@
+import 'package:begzar/core/widgets/focusable_tap.dart';
 import 'package:begzar/core/support/support_contact.dart';
 import 'package:begzar/core/support/telegram_mark.dart';
 import 'package:begzar/core/theme/app_palette.dart';
@@ -52,7 +53,7 @@ class SupportLink extends StatelessWidget {
   Widget build(BuildContext context) {
     final ink = context.palette.veil.withValues(alpha: _labelAlpha);
 
-    return GestureDetector(
+    return FocusableTap(
       // The gap between mark and label is part of the target rather than a
       // hole in it.
       behavior: HitTestBehavior.opaque,

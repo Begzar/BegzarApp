@@ -6,7 +6,6 @@ import 'package:begzar/modules/settings/di/settings_providers.dart';
 import 'package:begzar/modules/settings/domain/entities/dns_server.dart';
 import 'package:begzar/modules/settings/domain/entities/proxy_exposure.dart';
 import 'package:begzar/modules/settings/domain/entities/settings_preferences.dart';
-import 'package:begzar/modules/settings/domain/entities/warp_mode.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// What analytics calls each setting, and the values it records for them.
@@ -16,8 +15,7 @@ const _proxyOnlySetting = 'proxy_only';
 const _bypassLanSetting = 'bypass_lan';
 const _appExcludeSetting = 'app_exclude';
 const _dnsSetting = 'dns';
-const _experimentalSetting = 'experimental';
-const _warpModeSetting = 'experimental_mode';
+const _dnsSecondarySetting = 'dns_secondary';
 const _switchedOn = 'on';
 const _switchedOff = 'off';
 const _fallbackDns = 'default';
@@ -72,38 +70,41 @@ class SettingsNotifier extends Notifier<SettingsPreferences> {
     _recordSwitch(_appExcludeSetting, enabled);
   }
 
-  /// Experimental settings: a free connect runs the WARP engine instead of
-  /// Begzar's servers.
-  Future<void> setExperimental(bool enabled) async {
-    await _touch();
-    state = await _service.changeExperimental(state, enabled: enabled);
-    _recordSwitch(_experimentalSetting, enabled);
-  }
-
-  /// The shape the WARP engine runs in while Experimental settings are on.
-  Future<void> setWarpMode(WarpMode mode) async {
-    await _touch();
-    state = await _service.changeWarpMode(state, mode);
-    _recordChange(_warpModeSetting, mode.analyticsValue);
-  }
-
-  /// Reports whether the text names a resolver the engine can query. A value
-  /// it cannot leaves the stored one in place.
+  /// Saves the primary resolver and the optional secondary, and returns the
+  /// field the engine could not query, or null once both are saved. A field
+  /// it cannot query leaves both stored ones in place.
   ///
-  /// Analytics hears only whether it is the fallback or one the user named,
-  /// never the address itself.
-  Future<bool> setDnsServer(String rawValue) async {
+  /// Analytics hears only whether the primary is the fallback or one the
+  /// user named, and whether a secondary is set, never an address.
+  Future<DnsField?> setDnsServers({
+    required String primary,
+    String secondary = '',
+  }) async {
     await ensureLoaded();
-    final next = await _service.changeDnsServer(state, rawValue: rawValue);
-    if (next == null) return false;
-
-    _userTouched = true;
-    state = next;
-    _recordChange(
-      _dnsSetting,
-      next.dnsServer == DnsServer.fallback.address ? _fallbackDns : _customDns,
+    final result = await _service.changeDnsServers(
+      state,
+      primary: primary,
+      secondary: secondary,
     );
-    return true;
+    return result.match((field) => field, (next) {
+      final hadSecondary = state.secondaryDns != null;
+      _userTouched = true;
+      state = next;
+      _recordChange(
+        _dnsSetting,
+        next.dnsServer == DnsServer.fallback.address
+            ? _fallbackDns
+            : _customDns,
+      );
+      final hasSecondary = next.secondaryDns != null;
+      if (hasSecondary != hadSecondary) {
+        _recordChange(
+          _dnsSecondarySetting,
+          hasSecondary ? _switchedOn : _switchedOff,
+        );
+      }
+      return null;
+    });
   }
 
   /// Windows: tunnel, system proxy or proxy only, exactly one at a time.

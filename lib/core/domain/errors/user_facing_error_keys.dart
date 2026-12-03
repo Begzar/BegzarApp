@@ -48,6 +48,10 @@ abstract final class UserFacingErrorKeys {
   static const signOutFailed = 'errSignOutFailed';
   static const locationUnavailable = 'errLocationUnavailable';
   static const engineLogUnavailable = 'errEngineLogUnavailable';
+  static const scratchpadNoChains = 'errScratchpadNoChains';
+  static const scratchpadLocationEmpty = 'errScratchpadLocationEmpty';
+  static const scratchpadNoLocations = 'errScratchpadNoLocations';
+  static const noPremiumMembership = 'errNoPremiumMembership';
 
   // A build made without the private engine, on the open stand-in: nothing
   // that needs the engine can work, and saying so beats "no connection".
@@ -128,6 +132,10 @@ abstract final class UserFacingErrorKeys {
     signOutFailed,
     locationUnavailable,
     engineLogUnavailable,
+    scratchpadNoChains,
+    scratchpadLocationEmpty,
+    scratchpadNoLocations,
+    noPremiumMembership,
     engineMissing,
     loginFailed,
     loadSubscription,

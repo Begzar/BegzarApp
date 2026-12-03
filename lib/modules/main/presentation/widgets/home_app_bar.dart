@@ -1,3 +1,4 @@
+import 'package:begzar/core/widgets/focusable_tap.dart';
 import 'package:begzar/core/layout/app_layout.dart';
 import 'package:begzar/core/support/telegram_mark.dart';
 import 'package:begzar/core/theme/app_fonts.dart';
@@ -125,7 +126,7 @@ class _ChannelButton extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = MainPalette.of(context);
 
-    return GestureDetector(
+    return FocusableTap(
       behavior: HitTestBehavior.opaque,
       onTap: () => _openChannel(ref),
       // The ring a finger gets beyond the pill, the same all round as the

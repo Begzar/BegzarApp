@@ -10,7 +10,6 @@ import 'package:begzar/modules/settings/domain/entities/dns_server.dart';
 import 'package:begzar/modules/settings/domain/entities/installed_app.dart';
 import 'package:begzar/modules/settings/domain/entities/proxy_exposure.dart';
 import 'package:begzar/modules/settings/domain/entities/settings_preferences.dart';
-import 'package:begzar/modules/settings/domain/entities/warp_mode.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 /// Begzar's own application id, read when the list of apps is asked for so
@@ -68,6 +67,9 @@ class SettingsRepository {
         dns:
             DnsServer.parse(await _storage.readDnsServer() ?? '') ??
             DnsServer.fallback,
+        secondaryDns: DnsServer.parse(
+          await _storage.readSecondaryDnsServer() ?? '',
+        ),
         exposure: ProxyExposure.resolve(
           tunnel: await _storage.readTunnelMode(),
           proxyOnly: await _storage.readProxyOnly(),
@@ -75,8 +77,6 @@ class SettingsRepository {
           bypassLan: await _storage.readBypassLan(),
           systemProxySupported: _systemProxySupported,
         ),
-        experimental: await _storage.readExperimental() ?? false,
-        warpMode: WarpMode.fromStored(await _storage.readWarpMode()),
       );
     } catch (_) {
       return SettingsPreferences.initial(
@@ -94,11 +94,10 @@ class SettingsRepository {
   Future<void> writeDnsServer(DnsServer dns) =>
       _ignoreFailure(() => _storage.writeDnsServer(dns.address));
 
-  Future<void> writeExperimental(bool enabled) =>
-      _ignoreFailure(() => _storage.writeExperimental(enabled));
-
-  Future<void> writeWarpMode(WarpMode mode) =>
-      _ignoreFailure(() => _storage.writeWarpMode(mode.engineName));
+  /// Null removes the stored secondary.
+  Future<void> writeSecondaryDnsServer(DnsServer? dns) => _ignoreFailure(
+    () => _storage.writeSecondaryDnsServer(dns?.address ?? ''),
+  );
 
   /// Writes every flag, not just the one that changed: they constrain each
   /// other, so a partial write can leave disk in a state

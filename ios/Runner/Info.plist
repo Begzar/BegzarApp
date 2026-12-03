@@ -6,6 +6,8 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>BegzarAppGroup</key>
+	<string>group.cloud.begzar.begzarvpnG</string>
 	<key>CFBundleDisplayName</key>
 	<string>Begzar VPN</string>
 	<key>CFBundleExecutable</key>

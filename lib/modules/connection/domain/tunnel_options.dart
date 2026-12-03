@@ -10,6 +10,7 @@ import 'package:begzar/modules/settings/domain/entities/custom_routing_rules.dar
 class TunnelOptions {
   const TunnelOptions({
     required this.dnsServer,
+    this.secondaryDnsServer = '',
     required this.proxyOnly,
     required this.systemProxy,
     required this.listenAddress,
@@ -19,6 +20,10 @@ class TunnelOptions {
 
   /// DNS the engine resolves through.
   final String dnsServer;
+
+  /// The resolver asked when [dnsServer] does not answer; empty when the
+  /// user named none.
+  final String secondaryDnsServer;
 
   /// Run as a local proxy instead of capturing all traffic.
   final bool proxyOnly;

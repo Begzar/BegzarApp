@@ -23,7 +23,11 @@ import 'package:begzar/modules/app_update/domain/errors/update_required_exceptio
 import 'package:begzar/modules/app_update/domain/version_comparison.dart';
 import 'package:begzar/modules/premium/di/premium_providers.dart';
 import 'package:begzar/modules/premium/domain/entities/premium_server.dart';
-import 'package:begzar/modules/settings/domain/entities/warp_mode.dart';
+import 'package:begzar/modules/scratchpad/application/services/scratchpad_planner.dart';
+import 'package:begzar/modules/scratchpad/di/scratchpad_providers.dart';
+import 'package:begzar/modules/scratchpad/domain/chain_rules.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/chain_plan.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/scratchpad_profile.dart';
 
 /// What one auto-connect attempt produced.
 ///
@@ -335,16 +339,36 @@ class ConnectionNotifier extends Notifier<ConnectionEntity> {
     }
   }
 
-  /// Quick connect for a free user with Experimental settings on: the WARP
-  /// engine in [mode] instead of a server list.
+  /// Quick connect with Scratchpad on: the user's chains, tried in their
+  /// order, instead of a server list or WARP.
   ///
-  /// The same steps as every other connect around the dial: the build is
-  /// version-gated first, and the tunnel lands on the same connected state,
-  /// so the post-connect promotion gate and the session clock see an
-  /// ordinary connect. A failure is recorded as a quick connect's would be.
-  Future<void> connectWithWarp(WarpMode mode) async {
-    _log.trace('warp.start', {'mode': mode.engineName});
+  /// Each chain is resolved to servers first — each source's list fetched
+  /// once for the whole attempt — then dialled; the engine reports a chain
+  /// up only once a request has crossed it. A chain that cannot be resolved
+  /// or does not come up hands over to the next one, unless the profile asks
+  /// to stop at the first failure. The failure published is the last one met.
+  ///
+  /// [entitled] is the subscription as the caller read it; a chain with a
+  /// premium hop is skipped for a free account without asking the server.
+  Future<void> connectWithScratchpad(
+    ScratchpadProfile profile, {
+    required bool entitled,
+  }) async {
+    final chains = runnableChains(
+      profile,
+      limits: ref.read(chainLimitsProvider),
+    );
+    _log.trace('scratchpad.start', {'chains': chains.length});
     final isCancelled = _startConnecting();
+    // Scratchpad on with nothing it can run: said as that, so the user looks
+    // at their chains rather than at the servers.
+    if (chains.isEmpty) {
+      _failConnect(
+        UserFacingErrorKeys.scratchpadNoChains,
+        ConnectSelection.auto,
+      );
+      return;
+    }
 
     try {
       final latest = ReleaseHintBus.latest;
@@ -362,23 +386,102 @@ class ConnectionNotifier extends Notifier<ConnectionEntity> {
       return;
     }
 
-    final result = await _service.connectWarp(mode);
-    // See [connect] for why null needs nothing of its own.
-    if (isCancelled() || result == null) return;
+    final planner = ScratchpadPlanner(
+      entitled: entitled,
+      freeServers: _scratchpadFreeServers,
+      premiumServers: _scratchpadPremiumServers,
+      measure: _service.measureDelays,
+    );
+    var lastKey = UserFacingErrorKeys.noWorkingConfig;
+    for (final (index, chain) in chains.indexed) {
+      if (index > 0 && profile.traffic.fallback == FallbackPolicy.stop) break;
+      final planned = await planner.plan(chain, profile.traffic);
+      if (isCancelled()) return;
+      final ChainPlan plan;
+      switch (planned) {
+        case Left(value: final key):
+          _log.warn('scratchpad.unplanned', {
+            'chain': index + 1,
+            'reason': key,
+          });
+          lastKey = key;
+          continue;
+        case Right(value: final value):
+          plan = value;
+      }
 
-    if (result case Left(value: final failure)) {
-      _log.error('warp.failed', {
-        'reason': failure.runtimeType,
-        'key': failure.userFacingKey,
-      });
-      _failConnect(failure.userFacingKey, ConnectSelection.auto);
+      final result = await _service.connectChain(plan);
+      // See [connect] for why null needs nothing of its own.
+      if (isCancelled() || result == null) return;
+      if (result case Left(value: final failure)) {
+        _log.warn('scratchpad.chainFailed', {
+          'chain': index + 1,
+          'reason': failure.runtimeType,
+          'key': failure.userFacingKey,
+        });
+        lastKey = failure.userFacingKey;
+        continue;
+      }
+
+      _log.trace('scratchpad.ok', {'chain': index + 1});
+      final connected = await _connected();
+      if (isCancelled()) return;
+      await _publishConnected(connected);
       return;
     }
+    _failConnect(lastKey, ConnectSelection.auto);
+  }
 
-    _log.trace('warp.ok');
-    final connected = await _connected();
-    if (isCancelled()) return;
-    await _publishConnected(connected);
+  /// Begzar's free servers for a Scratchpad hop, as quick connect fetches
+  /// them.
+  Future<Either<String, ServerList>> _scratchpadFreeServers() async {
+    final apiV2Service = _apiV2Service;
+    if (apiV2Service == null) return left(UserFacingErrorKeys.apiV2Unavailable);
+    final result = await apiV2Service.getVPNConfigurations();
+    return result.match((failure) => left(failure.userFacingKey), (payload) {
+      final configs = proxyConfigsFromSubscription(payload.configUrls)
+          .where(ProxyConfigValidator.isDialable)
+          .take(maxSubscriptionConfigs)
+          .toList();
+      return right((configs: configs, lastUsed: null, locationOf: const {}));
+    });
+  }
+
+  /// The subscriber's servers for a Scratchpad hop, and the one last
+  /// connected to, for a hop that asks for it.
+  Future<Either<String, ServerList>> _scratchpadPremiumServers() async {
+    final premiumServers = _premiumServers;
+    if (premiumServers == null) {
+      return left(UserFacingErrorKeys.premiumApiUnavailable);
+    }
+    final result = await premiumServers.fetchServers();
+    switch (result) {
+      case Left(value: final failure):
+        return left(failure.userFacingKey);
+      case Right(value: final servers):
+        final last = await premiumServers.readLastConnected();
+        ProxyConfigEntity? lastUsed;
+        final configs = <ProxyConfigEntity>[];
+        final locationOf = <String, String>{};
+        for (final server in servers) {
+          for (final config in server.configs) {
+            final entity = config.toProxyConfig(countryName: server.name);
+            if (!ProxyConfigValidator.isDialable(entity)) continue;
+            configs.add(entity);
+            locationOf[entity.url] = '${server.id}';
+            if (last != null &&
+                last.serverId == server.id &&
+                last.configId == config.id) {
+              lastUsed = entity;
+            }
+          }
+        }
+        return right((
+          configs: configs,
+          lastUsed: lastUsed,
+          locationOf: locationOf,
+        ));
+    }
   }
 
   /// Quick connect for premium: fetch the server list and auto-connect.

@@ -1,3 +1,4 @@
+import 'package:begzar/core/widgets/focusable_tap.dart';
 import 'dart:math' as math;
 
 import 'package:begzar/core/domain/errors/user_facing_error_keys.dart';
@@ -529,7 +530,7 @@ class _PeriodCard extends StatelessWidget {
     return Semantics(
       selected: isSelected,
       button: true,
-      child: GestureDetector(
+      child: FocusableTap(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         // Fills its grid cell, so both cards in a row are as tall as the

@@ -1,3 +1,4 @@
+import 'package:begzar/core/widgets/focusable_tap.dart';
 import 'package:begzar/core/layout/app_layout.dart';
 import 'package:begzar/core/theme/app_palette.dart';
 import 'package:begzar/core/theme/app_fonts.dart';
@@ -148,7 +149,7 @@ class PremiumDeviceRow extends ConsumerWidget {
       );
     }
 
-    return GestureDetector(
+    return FocusableTap(
       onTap: canRemove ? () => _confirmRemove(context, ref) : null,
       child: Opacity(
         opacity: canRemove ? 1 : PremiumPalette.dimmedAlpha,

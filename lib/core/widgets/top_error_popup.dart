@@ -6,6 +6,7 @@ import 'package:begzar/core/layout/app_layout.dart';
 import 'package:begzar/l10n/app_localizations.dart';
 import 'package:begzar/core/support/support_contact.dart';
 import 'package:begzar/core/support/support_link.dart';
+import 'package:begzar/core/widgets/focusable_tap.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
@@ -130,15 +131,37 @@ void showTopErrorPopup(BuildContext context, String? errorKey) {
   );
 }
 
+/// Something the reader can do about what a toast says: undo it, say.
+typedef ToastAction = ({String label, VoidCallback onPressed});
+
 /// The same toast for something the user should know happened, where nothing
 /// failed — painted in the warning colour rather than as an error.
-void showTopNoticePopup(BuildContext context, String message) {
+///
+/// [action] puts a button under the message, for a change the reader may want
+/// back; pressing it takes the toast away first.
+void showTopNoticePopup(
+  BuildContext context,
+  String message, {
+  ToastAction? action,
+}) {
   if (message.trim().isEmpty) return;
 
   _showToast(
     context,
-    (dismiss) =>
-        _TopToast(tone: _ToastTone.notice, message: message, onClose: dismiss),
+    (dismiss) => _TopToast(
+      tone: _ToastTone.notice,
+      message: message,
+      onClose: dismiss,
+      action: action == null
+          ? null
+          : (
+              label: action.label,
+              onPressed: () {
+                dismiss();
+                action.onPressed();
+              },
+            ),
+    ),
   );
 }
 
@@ -149,6 +172,7 @@ class _TopToast extends StatefulWidget {
     required this.onClose,
     this.hint,
     this.onHelp,
+    this.action,
   });
 
   final _ToastTone tone;
@@ -156,6 +180,7 @@ class _TopToast extends StatefulWidget {
   final String? hint;
   final VoidCallback? onHelp;
   final VoidCallback onClose;
+  final ToastAction? action;
 
   @override
   State<_TopToast> createState() => _TopToastState();
@@ -262,11 +287,26 @@ class _TopToastState extends State<_TopToast>
                         // up rather than this one, which is gone by then.
                         SupportLink.deferred(onTap: widget.onHelp!),
                       ],
+                      if (widget.action case final action?) ...[
+                        SizedBox(height: AppLayout.coreErrorToastHelpGap.h),
+                        FocusableTap(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: action.onPressed,
+                          child: Text(
+                            action.label,
+                            style: TextStyle(
+                              color: accent,
+                              fontSize: AppLayout.textLg.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
                 SizedBox(width: AppLayout.coreToastCloseGap.w),
-                GestureDetector(
+                FocusableTap(
                   onTap: widget.onClose,
                   child: Icon(
                     Iconsax.close_circle_copy,

@@ -3,6 +3,7 @@ import 'package:begzar/core/widgets/app_glass_dialog.dart';
 import 'package:begzar/core/theme/app_palette.dart';
 import 'package:begzar/core/widgets/ink_dialog.dart';
 import 'package:begzar/l10n/app_localizations.dart';
+import 'package:begzar/modules/settings/domain/entities/dns_server.dart';
 import 'package:begzar/modules/settings/presentation/controllers/settings_notifier.dart';
 import 'package:begzar/modules/settings/presentation/settings_palette.dart';
 import 'package:flutter/material.dart';
@@ -10,26 +11,37 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:iconsax_flutter/iconsax_flutter.dart';
 
-/// Asks for the DNS server the tunnel resolves through, with the common
-/// public resolvers a tap away.
-Future<void> showDnsServerDialog(BuildContext context, String currentDns) {
+/// Asks for the DNS servers the tunnel resolves through: a primary, which is
+/// required, and a secondary, asked when the primary does not answer, which
+/// is not. The common public resolvers are a tap away, each with its pair.
+Future<void> showDnsServerDialog(
+  BuildContext context, {
+  required String primary,
+  required String secondary,
+}) {
   return showDialog<void>(
     context: context,
     barrierColor: AppPalette.scrim.withValues(alpha: AppLayout.scrimAlpha),
-    builder: (dialogContext) => _DnsServerDialog(currentDns: currentDns),
+    builder: (dialogContext) =>
+        _DnsServerDialog(primary: primary, secondary: secondary),
   );
 }
 
 typedef _DnsSuggestion = ({
-  String address,
+  String primary,
+  String secondary,
   String Function(AppLocalizations) label,
 });
 
 const _suggestions = <_DnsSuggestion>[
-  (address: '8.8.8.8', label: _googleLabel),
-  (address: '1.1.1.1', label: _cloudflareLabel),
-  (address: '4.2.2.4', label: _level3Label),
-  (address: '208.67.222.222', label: _openDnsLabel),
+  (primary: '8.8.8.8', secondary: '8.8.4.4', label: _googleLabel),
+  (primary: '1.1.1.1', secondary: '1.0.0.1', label: _cloudflareLabel),
+  (primary: '4.2.2.4', secondary: '4.2.2.2', label: _level3Label),
+  (
+    primary: '208.67.222.222',
+    secondary: '208.67.220.220',
+    label: _openDnsLabel,
+  ),
 ];
 
 String _googleLabel(AppLocalizations l10n) => l10n.dnsGoogle;
@@ -38,44 +50,60 @@ String _level3Label(AppLocalizations l10n) => l10n.dnsLevel3;
 String _openDnsLabel(AppLocalizations l10n) => l10n.dnsOpenDns;
 
 class _DnsServerDialog extends ConsumerStatefulWidget {
-  const _DnsServerDialog({required this.currentDns});
+  const _DnsServerDialog({required this.primary, required this.secondary});
 
-  final String currentDns;
+  final String primary;
+  final String secondary;
 
   @override
   ConsumerState<_DnsServerDialog> createState() => _DnsServerDialogState();
 }
 
 class _DnsServerDialogState extends ConsumerState<_DnsServerDialog> {
-  late final TextEditingController _controller = TextEditingController(
-    text: widget.currentDns,
+  late final TextEditingController _primary = TextEditingController(
+    text: widget.primary,
   );
+  late final TextEditingController _secondary = TextEditingController(
+    text: widget.secondary,
+  );
+  final FocusNode _secondaryFocus = FocusNode();
 
-  bool _showInvalid = false;
+  /// The field the last save was refused for, until it is edited.
+  DnsField? _invalid;
 
   @override
   void dispose() {
-    _controller.dispose();
+    _primary.dispose();
+    _secondary.dispose();
+    _secondaryFocus.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
-    final accepted = await ref
+    final refused = await ref
         .read(settingsProvider.notifier)
-        .setDnsServer(_controller.text);
+        .setDnsServers(primary: _primary.text, secondary: _secondary.text);
     if (!mounted) return;
 
-    if (!accepted) {
-      setState(() => _showInvalid = true);
+    if (refused != null) {
+      setState(() => _invalid = refused);
       return;
     }
     Navigator.of(context).pop();
   }
 
-  void _useSuggestion(String address) {
+  void _useSuggestion(_DnsSuggestion suggestion) {
     setState(() {
-      _controller.text = address;
-      _showInvalid = false;
+      _primary.text = suggestion.primary;
+      _secondary.text = suggestion.secondary;
+      _invalid = null;
+    });
+  }
+
+  void _edited(DnsField field) {
+    // Edits redraw the chips too, which mark the pair the fields hold.
+    setState(() {
+      if (_invalid == field) _invalid = null;
     });
   }
 
@@ -105,42 +133,30 @@ class _DnsServerDialogState extends ConsumerState<_DnsServerDialog> {
               textAlign: TextAlign.start,
             ),
             SizedBox(height: AppLayout.inkDialogSectionGap.h),
-            TextField(
-              controller: _controller,
-              style: InkInput.text(context.palette),
-              keyboardType: TextInputType.number,
-              textDirection: TextDirection.ltr,
-              cursorColor: palette.accent,
-              onChanged: (_) {
-                if (_showInvalid) setState(() => _showInvalid = false);
-              },
+            ..._field(
+              palette,
+              label: l10n.dnsPrimaryLabel,
+              controller: _primary,
+              hint: '8.8.8.8',
+              field: DnsField.primary,
+              error: l10n.dnsDialogInvalid,
+              action: TextInputAction.next,
+              onSubmitted: (_) => _secondaryFocus.requestFocus(),
+            ),
+            SizedBox(height: AppLayout.settingsDnsSuggestGap.h),
+            ..._field(
+              palette,
+              label: l10n.dnsSecondaryLabel,
+              controller: _secondary,
+              focusNode: _secondaryFocus,
+              hint: '8.8.4.4',
+              field: DnsField.secondary,
+              error: l10n.dnsDialogInvalidSecondary,
+              action: TextInputAction.done,
               onSubmitted: (_) => _save(),
-              decoration: InkInput.decoration(
-                context.palette,
-                accent: palette.accent,
-                hint: '8.8.8.8',
-                invalid: _showInvalid,
-              ),
             ),
-            if (_showInvalid) ...[
-              SizedBox(height: AppLayout.settingsDnsInvalidGap.h),
-              Text(
-                l10n.dnsDialogInvalid,
-                style: TextStyle(
-                  color: palette.invalidInput,
-                  fontSize: AppLayout.textMd.sp,
-                ),
-              ),
-            ],
             SizedBox(height: AppLayout.inkDialogSectionGap.h),
-            Text(
-              l10n.dnsDialogCommon,
-              style: TextStyle(
-                color: palette.sectionLabel,
-                fontSize: AppLayout.textMd.sp,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
+            Text(l10n.dnsDialogCommon, style: _labelStyle(palette)),
             SizedBox(height: AppLayout.settingsDnsSuggestTop.h),
             Wrap(
               spacing: AppLayout.inkChipGap.w,
@@ -166,13 +182,74 @@ class _DnsServerDialogState extends ConsumerState<_DnsServerDialog> {
     );
   }
 
-  /// A resolver to fill the field with, marked while it is the one typed.
+  TextStyle _labelStyle(SettingsPalette palette) => TextStyle(
+    color: palette.sectionLabel,
+    fontSize: AppLayout.textMd.sp,
+    fontWeight: FontWeight.w600,
+  );
+
+  /// A labelled address field, with [error] under it while a save was
+  /// refused for [field].
+  ///
+  /// The keyboard is a text one: a number pad has no colon, so an IPv6
+  /// resolver could not be typed. Corrections are off, because an address
+  /// is not a word.
+  List<Widget> _field(
+    SettingsPalette palette, {
+    required String label,
+    required TextEditingController controller,
+    required String hint,
+    required DnsField field,
+    required String error,
+    required TextInputAction action,
+    required ValueChanged<String> onSubmitted,
+    FocusNode? focusNode,
+  }) {
+    final invalid = _invalid == field;
+    return [
+      Text(label, style: _labelStyle(palette)),
+      SizedBox(height: AppLayout.settingsDnsSuggestTop.h),
+      TextField(
+        controller: controller,
+        focusNode: focusNode,
+        style: InkInput.text(context.palette),
+        keyboardType: TextInputType.text,
+        textInputAction: action,
+        autocorrect: false,
+        enableSuggestions: false,
+        textCapitalization: TextCapitalization.none,
+        textDirection: TextDirection.ltr,
+        cursorColor: palette.accent,
+        onChanged: (_) => _edited(field),
+        onSubmitted: onSubmitted,
+        decoration: InkInput.decoration(
+          context.palette,
+          accent: palette.accent,
+          hint: hint,
+          invalid: invalid,
+        ),
+      ),
+      if (invalid) ...[
+        SizedBox(height: AppLayout.settingsDnsInvalidGap.h),
+        Text(
+          error,
+          style: TextStyle(
+            color: palette.invalidInput,
+            fontSize: AppLayout.textMd.sp,
+          ),
+        ),
+      ],
+    ];
+  }
+
+  /// A resolver pair to fill both fields with, marked while its primary is
+  /// the one typed.
   Widget _chip(
     SettingsPalette palette,
     AppLocalizations l10n,
     _DnsSuggestion suggestion,
   ) {
-    final chosen = _controller.text.trim() == suggestion.address;
+    final chosen = _primary.text.trim() == suggestion.primary;
     final radius = BorderRadius.circular(AppLayout.inkChipRadius.r);
 
     return Material(
@@ -189,14 +266,14 @@ class _DnsServerDialogState extends ConsumerState<_DnsServerDialog> {
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
-        onTap: () => _useSuggestion(suggestion.address),
+        onTap: () => _useSuggestion(suggestion),
         child: Padding(
           padding: EdgeInsets.symmetric(
             horizontal: AppLayout.inkChipPadH.w,
             vertical: AppLayout.inkChipPadV.h,
           ),
           child: Text(
-            l10n.dnsChipLabel(suggestion.label(l10n), suggestion.address),
+            l10n.dnsChipLabel(suggestion.label(l10n), suggestion.primary),
             style: TextStyle(
               color: chosen ? palette.accent : palette.textSecondary,
               fontSize: AppLayout.textBase.sp,

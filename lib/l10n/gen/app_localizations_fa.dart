@@ -173,38 +173,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get settingsCategoryNetwork => 'شبکه';
 
   @override
-  String get settingsCategoryExperimental => 'آزمایشی';
-
-  @override
-  String get experimentalTitle => 'تنظیمات آزمایشی';
-
-  @override
-  String get experimentalEnabled =>
-      'اتصال رایگان از Cloudflare WARP استفاده می‌کند';
-
-  @override
-  String get experimentalDisabled =>
-      'اتصال رایگان از سرورهای بگذر استفاده می‌کند';
-
-  @override
-  String get warpModeTitle => 'حالت WARP';
-
-  @override
-  String get warpModeMasque => 'MASQUE';
-
-  @override
-  String get warpModeWarp => 'WireGuard';
-
-  @override
-  String get warpModeGool => 'WARP درون WARP';
-
-  @override
-  String get warpModeMasquePsiphon => 'سایفون روی MASQUE';
-
-  @override
-  String get warpModePsiphon => 'سایفون روی WARP';
-
-  @override
   String get languageTitle => 'زبان';
 
   @override
@@ -469,13 +437,29 @@ class AppLocalizationsFa extends AppLocalizations {
   String get dnsDialogTitle => 'سرور دی‌اِن‌اِس';
 
   @override
-  String get dnsDialogPrompt => 'آدرس IP سرور دی‌اِن‌اِس را وارد کنید:';
+  String get dnsDialogPrompt =>
+      'آدرس IP هر سرور دی‌اِن‌اِس را وارد کنید. اگر سرور اصلی پاسخ ندهد، از سرور دوم پرسیده می‌شود.';
 
   @override
   String get dnsDialogCommon => 'سرورهای دی‌اِن‌اِس رایج:';
 
   @override
   String get dnsDialogInvalid => 'یک آدرس IP وارد کنید، مانند 8.8.8.8';
+
+  @override
+  String get dnsDialogInvalidSecondary =>
+      'یک آدرس IP وارد کنید، مانند 8.8.4.4، یا آن را خالی بگذارید';
+
+  @override
+  String get dnsPrimaryLabel => 'دی‌اِن‌اِس اصلی';
+
+  @override
+  String get dnsSecondaryLabel => 'دی‌اِن‌اِس دوم (اختیاری)';
+
+  @override
+  String dnsServerPair(String primary, String secondary) {
+    return '$primary، $secondary';
+  }
 
   @override
   String get languageDialogTitle => 'انتخاب زبان';
@@ -1513,4 +1497,328 @@ class AppLocalizationsFa extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get settingsCategoryAdvanced => 'پیشرفته';
+
+  @override
+  String get scratchpadTitle => 'اسکرچ‌پد';
+
+  @override
+  String get scratchpadTileOff => 'خاموش · اتصال چندمرحله‌ای خودتان را بسازید';
+
+  @override
+  String get scratchpadUseTitle => 'استفاده از اسکرچ‌پد';
+
+  @override
+  String get scratchpadUseOn => 'اتصال با زنجیره‌های شما انجام می‌شود، از بالا';
+
+  @override
+  String get scratchpadUseOff =>
+      'بگذر مثل همیشه وصل می‌شود. زنجیره‌های شما حفظ می‌شوند.';
+
+  @override
+  String get scratchpadChainsSection => 'زنجیره‌ها';
+
+  @override
+  String get scratchpadChainsHint =>
+      'از بالا امتحان می‌شوند. برای تغییر ترتیب، دستگیره را بکشید.';
+
+  @override
+  String get scratchpadAddChain => 'زنجیره جدید';
+
+  @override
+  String get scratchpadNoChains =>
+      'هنوز زنجیره‌ای ندارید. زنجیره مسیری است که هر مرحله‌اش از دل مرحله قبل عبور می‌کند.';
+
+  @override
+  String get scratchpadEmptyChainName => 'زنجیره خالی';
+
+  @override
+  String get scratchpadDevice => 'این دستگاه';
+
+  @override
+  String get scratchpadInternet => 'اینترنت';
+
+  @override
+  String get scratchpadTrafficSection => 'ترافیک';
+
+  @override
+  String get scratchpadInbound => 'ورودی';
+
+  @override
+  String get scratchpadInboundTun => 'کل دستگاه';
+
+  @override
+  String get scratchpadInboundProxy => 'فقط پراکسی محلی';
+
+  @override
+  String get scratchpadDns => 'DNS';
+
+  @override
+  String get scratchpadDnsChain => 'از مسیر زنجیره';
+
+  @override
+  String get scratchpadDnsDirect => 'مستقیم';
+
+  @override
+  String get scratchpadUdp => 'UDP';
+
+  @override
+  String get scratchpadUdpAllow => 'مجاز';
+
+  @override
+  String get scratchpadUdpBlock => 'مسدود';
+
+  @override
+  String get scratchpadSniffing => 'تشخیص دامنه';
+
+  @override
+  String get scratchpadSniffingHint =>
+      'قوانین مسیریابی نام دامنه را هم می‌بینند';
+
+  @override
+  String get scratchpadFallback => 'وقتی زنجیره وصل نشد';
+
+  @override
+  String get scratchpadFallbackNext => 'امتحان زنجیره بعدی';
+
+  @override
+  String get scratchpadFallbackStop => 'توقف';
+
+  @override
+  String get scratchpadChainOff => 'خاموش';
+
+  @override
+  String get scratchpadIssueEmpty => 'برای استفاده، یک مرحله اضافه کنید';
+
+  @override
+  String scratchpadTooManyTunnels(int max) {
+    return 'این دستگاه در هر زنجیره حداکثر $max مرحله WARP یا MASQUE اجرا می‌کند';
+  }
+
+  @override
+  String get scratchpadIssueIncomplete => 'یک مرحله اطلاعات لازم را ندارد';
+
+  @override
+  String get scratchpadAddHop => 'افزودن مرحله';
+
+  @override
+  String get scratchpadAddHopTitle => 'افزودن مرحله';
+
+  @override
+  String scratchpadAddHopFull(int max) {
+    return 'هر زنجیره حداکثر $max مرحله دارد';
+  }
+
+  @override
+  String get scratchpadNestedNote =>
+      'اینجا از راه مرحله قبلی به Cloudflare می‌رسد؛ پس اسکن و مبهم‌سازی را کنار می‌گذارد و اندازه‌اش را خودش تنظیم می‌کند.';
+
+  @override
+  String get scratchpadRename => 'تغییر نام';
+
+  @override
+  String get scratchpadRenameHint =>
+      'خالی بگذارید تا از روی مراحل نام‌گذاری شود';
+
+  @override
+  String get scratchpadSave => 'ذخیره';
+
+  @override
+  String get scratchpadCancel => 'انصراف';
+
+  @override
+  String get scratchpadDeleteChain => 'حذف زنجیره';
+
+  @override
+  String get scratchpadChainDeleted => 'زنجیره حذف شد';
+
+  @override
+  String get scratchpadUndo => 'بازگردانی';
+
+  @override
+  String get scratchpadRemoveHop => 'حذف مرحله';
+
+  @override
+  String get scratchpadHopEntry => 'ورود';
+
+  @override
+  String get scratchpadHopExit => 'خروج';
+
+  @override
+  String get scratchpadHopOnly => 'ورود و خروج';
+
+  @override
+  String scratchpadHopMiddle(int n) {
+    return 'مرحله $n';
+  }
+
+  @override
+  String get scratchpadPremiumBadge => 'پریمیوم';
+
+  @override
+  String get scratchpadServerlessBadge => 'بدون سرور';
+
+  @override
+  String get scratchpadOptional => 'اختیاری';
+
+  @override
+  String get scratchpadRequired => 'الزامی';
+
+  @override
+  String get scratchpadDone => 'تمام';
+
+  @override
+  String get sourceBegzarPremium => 'بگذر پریمیوم';
+
+  @override
+  String get sourceBegzarPremiumBlurb =>
+      'سرورهای اشتراک شما، در هر اتصال با بگذر بررسی می‌شود';
+
+  @override
+  String get sourceBegzarFree => 'بگذر رایگان';
+
+  @override
+  String get sourceBegzarFreeBlurb => 'سرورهای رایگان بگذر';
+
+  @override
+  String get sourceWarpBlurb => 'WARP کلادفلر روی وایرگارد. بدون نیاز به سرور.';
+
+  @override
+  String get sourceMasqueBlurb =>
+      'WARP کلادفلر روی HTTP/3 یا HTTP/2. بدون نیاز به سرور.';
+
+  @override
+  String get optionServerPick => 'سرور';
+
+  @override
+  String get optionProtocol => 'پروتکل';
+
+  @override
+  String get optionProfile => 'پروفایل';
+
+  @override
+  String get optionLicense => 'کلید WARP+';
+
+  @override
+  String get optionPrivateKey => 'کلید خصوصی';
+
+  @override
+  String get optionPeerPublicKey => 'کلید عمومی سرور';
+
+  @override
+  String get optionLocalAddressV4 => 'آدرس (IPv4)';
+
+  @override
+  String get optionLocalAddressV6 => 'آدرس (IPv6)';
+
+  @override
+  String get optionReserved => 'بایت‌های رزرو';
+
+  @override
+  String get optionTransport => 'انتقال';
+
+  @override
+  String get optionEndpointMode => 'اندپوینت';
+
+  @override
+  String get optionEndpoint => 'آدرس اندپوینت';
+
+  @override
+  String get optionIpFamily => 'نسخه IP';
+
+  @override
+  String get optionSni => 'SNI';
+
+  @override
+  String get optionObfuscate => 'مبهم‌سازی دست‌دهی';
+
+  @override
+  String get optionObfuscateHint =>
+      'ابتدا بسته‌های بی‌معنا می‌فرستد تا فیلتر دست‌دهی را تشخیص ندهد';
+
+  @override
+  String get optionMtu => 'MTU';
+
+  @override
+  String optionMtuRange(int min, int max) {
+    return 'بین $min و $max';
+  }
+
+  @override
+  String get choiceFastest => 'سریع‌ترین';
+
+  @override
+  String get choiceRandom => 'تصادفی';
+
+  @override
+  String get choiceLastUsed => 'آخرین استفاده';
+
+  @override
+  String get choiceAnyProtocol => 'همه';
+
+  @override
+  String get choiceAppDefault => 'پیش‌فرض برنامه';
+
+  @override
+  String get choiceCustom => 'سفارشی';
+
+  @override
+  String get choiceAutoScan => 'اسکن خودکار';
+
+  @override
+  String get choiceManual => 'دستی';
+
+  @override
+  String get choiceAuto => 'خودکار';
+
+  @override
+  String scratchpadTileOn(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'روشن · $count زنجیره آماده',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get scratchpadTrafficNote =>
+      'UDP، تشخیص دامنه و قوانین مسیریابی روی زنجیره‌هایی اعمال می‌شوند که به سرور بگذر ختم می‌شوند، یا به WARP درست بعد از آن.';
+
+  @override
+  String get errScratchpadNoChains =>
+      'اسکرچ‌پد روشن است، اما هیچ زنجیره‌ای آماده اجرا نیست. یک زنجیره را روشن کنید یا اسکرچ‌پد را خاموش کنید.';
+
+  @override
+  String get errScratchpadLocationEmpty =>
+      'موقعیتی که این زنجیره از آن می‌گذرد فعلاً سروری ندارد';
+
+  @override
+  String get scratchpadEditHop => 'ویرایش مرحله';
+
+  @override
+  String get optionLocation => 'موقعیت';
+
+  @override
+  String get choiceLocation => 'یک موقعیت';
+
+  @override
+  String get scratchpadPickLocation => 'یک موقعیت انتخاب کنید';
+
+  @override
+  String get errScratchpadNoLocations =>
+      'هنوز موقعیتی برای نمایش نیست. اشتراک و اتصالتان را بررسی کنید و دوباره امتحان کنید.';
+
+  @override
+  String get errNoPremiumMembership => 'عضویت پریمیوم بگذر ندارید';
+
+  @override
+  String get scratchpadKeepOneChain =>
+      'اسکرچ‌پد دست‌کم به یک زنجیره آماده اجرا نیاز دارد. اول اسکرچ‌پد را خاموش کنید.';
+
+  @override
+  String get scratchpadNeedsChain =>
+      'پیش از روشن کردن اسکرچ‌پد، یک زنجیره آماده اجرا بسازید.';
 }

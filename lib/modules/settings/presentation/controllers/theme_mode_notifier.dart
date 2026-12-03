@@ -13,10 +13,10 @@ const _themeSetting = 'theme';
 
 /// Which theme the app is drawn in: the device's, or one picked in Settings.
 ///
-/// System default is what an install starts on and what nothing stored means,
-/// so the platform's own brightness decides until a reader picks.
+/// Dark ([defaultThemeMode]) is what an install starts on and what nothing
+/// stored means, until a reader picks; System default is one of the picks.
 class ThemeModeNotifier extends Notifier<ThemeMode> {
-  ThemeModeNotifier({ThemeMode initial = ThemeMode.system})
+  ThemeModeNotifier({ThemeMode initial = defaultThemeMode})
     : _initial = initial;
 
   final ThemeMode _initial;

@@ -1,3 +1,4 @@
+import 'package:begzar/modules/scratchpad/domain/entities/chain_plan.dart';
 import 'dart:async';
 import 'dart:math';
 
@@ -17,7 +18,6 @@ import 'package:begzar/modules/connection/domain/tunnel_mode.dart';
 import 'package:begzar/modules/connection/domain/tunnel_options.dart';
 import 'package:begzar/modules/settings/domain/entities/app_routing.dart';
 import 'package:begzar/modules/settings/domain/entities/custom_routing_rules.dart';
-import 'package:begzar/modules/settings/domain/entities/warp_mode.dart';
 import 'package:begzar/modules/connection/data/repositories/connection_repository.dart';
 import 'package:begzar/modules/connection/data/repositories/engine_log_repository.dart';
 import 'package:begzar/modules/connection/domain/entities/engine_log_line.dart';
@@ -195,6 +195,7 @@ class FakeProxyCoreAdapter implements ProxyCoreAdapter {
   Future<void> startVpnMode(
     ProxyConfigEntity config, {
     String dnsServer = '8.8.8.8',
+    String secondaryDnsServer = '',
     AppRouting appRouting = AppRouting.none,
     CustomRoutingRules customRouting = CustomRoutingRules.empty,
   }) async {
@@ -206,6 +207,7 @@ class FakeProxyCoreAdapter implements ProxyCoreAdapter {
   Future<void> startProxyMode(
     ProxyConfigEntity config, {
     String dnsServer = '8.8.8.8',
+    String secondaryDnsServer = '',
     int socksPort = 2080,
     String listenAddress = '127.0.0.1',
     CustomRoutingRules customRouting = CustomRoutingRules.empty,
@@ -573,22 +575,21 @@ class FakeConnectionRepository implements ConnectionRepository {
     return right(TunnelMode.vpn);
   }
 
-  /// The WARP modes [connectWarp] was asked for, in call order.
-  final List<WarpMode> warpModes = <WarpMode>[];
+  /// The chains [connectChain] was asked to dial, in call order.
+  final List<ChainPlan> chainPlans = <ChainPlan>[];
 
-  /// What [connectWarp] answers instead of succeeding, when set.
-  Either<ConnectionFailure, TunnelMode>? warpResult;
+  /// What [connectChain] answers, one per call, before it starts succeeding.
+  final List<Either<ConnectionFailure, TunnelMode>> chainResults = [];
 
   @override
-  Future<Either<ConnectionFailure, TunnelMode>> connectWarp(
-    WarpMode mode,
+  Future<Either<ConnectionFailure, TunnelMode>> connectChain(
+    ChainPlan plan,
     TunnelOptions options,
   ) async {
-    warpModes.add(mode);
+    chainPlans.add(plan);
     connectOptions.add(options);
     await holdDial?.future;
-    final scripted = warpResult;
-    if (scripted != null) return scripted;
+    if (chainResults.isNotEmpty) return chainResults.removeAt(0);
     connectionActive = true;
     return right(TunnelMode.vpn);
   }

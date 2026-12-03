@@ -77,7 +77,7 @@ const _generalSectionTitle = 'GENERAL';
 /// The General section's rows, spelled out the same way.
 const _languageRowTitle = 'Language';
 const _themeRowTitle = 'Theme';
-const _themeSystemDefault = 'System default';
+const _themeDefault = 'Dark';
 
 /// The channel `url_launcher` answers on when no platform plugin registered
 /// itself, which is the case under test.
@@ -505,52 +505,33 @@ void main() {
 
     // How the app looks sits beside the language it speaks, and starts on
     // the phone's own setting until someone picks otherwise.
-    // The WARP engine is built into the Android and iOS cores only, so the
-    // switch for it is not offered anywhere else.
-    testWidgets(
-      'should leave Experimental settings out where the engine is not built in',
-      (tester) async {
-        await pumpSettings(tester);
-
-        expect(find.text('Experimental settings'), findsNothing);
-      },
-    );
-
-    testWidgets('should offer the WARP mode only while Experimental settings '
-        'are on', (tester) async {
+    // Scratchpad replaced Experimental settings: WARP and MASQUE are hops of
+    // a chain there, so the old switch is not offered anywhere.
+    testWidgets('should offer Scratchpad, not Experimental settings', (
+      tester,
+    ) async {
       await pumpSettings(tester, experimentalSupported: true);
-      final experimental = find.text('Experimental settings');
       await tester.dragUntilVisible(
-        experimental,
+        find.text('Scratchpad'),
         find.byType(ListView),
         const Offset(0, -200),
       );
       await tester.pumpAndSettle();
 
-      expect(
-        find.text("Free connections use Begzar's servers"),
-        findsOneWidget,
-      );
+      expect(find.text('Scratchpad'), findsOneWidget);
+      expect(find.text('Experimental settings'), findsNothing);
       expect(find.text('WARP mode'), findsNothing);
-
-      await tester.tap(
-        find.descendant(
-          of: find.widgetWithText(SettingsSwitchTile, 'Experimental settings'),
-          matching: find.byType(Switch),
-        ),
-      );
-      await tester.pumpAndSettle();
-
-      expect(find.text('Free connections use Cloudflare WARP'), findsOneWidget);
-      expect(find.text('WARP mode'), findsOneWidget);
-      expect(find.text('MASQUE'), findsOneWidget, reason: 'the default mode');
     });
 
     testWidgets('should show the Theme row under Language', (tester) async {
       await pumpSettings(tester);
 
       expect(find.text(_themeRowTitle), findsOneWidget);
-      expect(find.text(_themeSystemDefault), findsOneWidget);
+      expect(
+        find.text(_themeDefault),
+        findsOneWidget,
+        reason: 'the default theme',
+      );
       expect(
         tester.getRect(find.text(_themeRowTitle)).top,
         greaterThan(tester.getRect(find.text(_languageRowTitle)).top),

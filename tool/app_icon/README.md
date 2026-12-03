@@ -18,6 +18,7 @@ repo:
 | Windows | `windows/runner/resources/app_icon.ico` (also used by the tray) |
 | In-app mark | `assets/images/bird_mark.png`, `assets/images/bird_accent.png` |
 | Google Play | `store/play_icon_512.png`, `store/feature_graphic_1024x500.png` |
+| Android TV | `drawable-xhdpi/tv_banner.png`, `drawable-xxhdpi/tv_banner.png` (the launcher banner, on the dark field) |
 
 The artwork has a single source of truth: `bird_source.png` in this
 directory — the bird cut out onto transparency. Everything above, including

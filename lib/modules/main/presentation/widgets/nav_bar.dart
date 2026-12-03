@@ -19,8 +19,17 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 ///
 /// The settings tab carries a dot for as long as a newer release waits; the
 /// row offering it sits at the foot of the settings list.
+///
+/// On a TV it stands on end as a rail at the screen's start edge
+/// ([Axis.vertical]): a wide screen has room across, not down.
 class NavBar extends ConsumerWidget {
-  const NavBar({super.key, required this.selected, required this.onSelect});
+  const NavBar({
+    super.key,
+    required this.selected,
+    required this.onSelect,
+    this.axis = Axis.horizontal,
+    this.focusNodes = const {},
+  });
 
   static const bottomInset = AppLayout.mainNavBottomInset;
   static const height = AppLayout.mainNavHeight;
@@ -29,6 +38,11 @@ class NavBar extends ConsumerWidget {
 
   final int selected;
   final ValueChanged<int> onSelect;
+  final Axis axis;
+
+  /// Each tab's seat's focus, by tab index, for a TV to send the remote to
+  /// the tab that is showing when it comes back to the rail.
+  final Map<int, FocusNode> focusNodes;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -50,7 +64,8 @@ class NavBar extends ConsumerWidget {
               borderRadius: radius,
               border: Border.all(color: palette.navRim),
             ),
-            child: Row(
+            child: Flex(
+              direction: axis,
               mainAxisSize: MainAxisSize.min,
               children: [
                 _NavSeat(
@@ -59,20 +74,26 @@ class NavBar extends ConsumerWidget {
                   isSelected: selected == settingIndex,
                   marked: updateAvailable,
                   onTap: () => onSelect(settingIndex),
+                  upright: axis == Axis.vertical,
+                  focusNode: focusNodes[settingIndex],
                 ),
-                SizedBox(width: AppLayout.mainNavGap.w),
+                SizedBox.square(dimension: AppLayout.mainNavGap.w),
                 _NavSeat(
                   icon: Iconsax.home_copy,
                   label: context.l10n.navHome,
                   isSelected: selected == homeIndex,
                   onTap: () => onSelect(homeIndex),
+                  upright: axis == Axis.vertical,
+                  focusNode: focusNodes[homeIndex],
                 ),
-                SizedBox(width: AppLayout.mainNavGap.w),
+                SizedBox.square(dimension: AppLayout.mainNavGap.w),
                 _NavSeat(
                   icon: Iconsax.user_copy,
                   label: context.l10n.navPremium,
                   isSelected: selected == premiumIndex,
                   onTap: () => onSelect(premiumIndex),
+                  upright: axis == Axis.vertical,
+                  focusNode: focusNodes[premiumIndex],
                 ),
               ],
             ),
@@ -90,6 +111,8 @@ class _NavSeat extends StatelessWidget {
     required this.isSelected,
     required this.onTap,
     this.marked = false,
+    this.upright = false,
+    this.focusNode,
   });
 
   static const _duration = Duration(milliseconds: 200);
@@ -103,6 +126,12 @@ class _NavSeat extends StatelessWidget {
 
   /// Whether a newer release waits behind this tab.
   final bool marked;
+
+  /// A seat on the TV rail: square, and the same size selected or not, so the
+  /// rail does not shift under the remote.
+  final bool upright;
+
+  final FocusNode? focusNode;
 
   /// The update dot, labelled because a dot alone tells a screen reader
   /// nothing.
@@ -131,10 +160,11 @@ class _NavSeat extends StatelessWidget {
       curve: Curves.easeOutCubic,
       builder: (context, t, child) {
         return Container(
-          width:
-              (AppLayout.mainNavRestingWidth +
-                      AppLayout.mainNavSelectedGrowth * t)
-                  .w,
+          width: upright
+              ? AppLayout.mainNavSeatHeight.w
+              : (AppLayout.mainNavRestingWidth +
+                        AppLayout.mainNavSelectedGrowth * t)
+                    .w,
           height: AppLayout.mainNavSeatHeight.w,
           // The fill and rim carry alphas of their own, so the selection
           // scales them rather than replacing them.
@@ -157,6 +187,7 @@ class _NavSeat extends StatelessWidget {
               label: label,
               child: InkWell(
                 borderRadius: radius,
+                focusNode: focusNode,
                 onTap: onTap,
                 child: Center(
                   child: Stack(

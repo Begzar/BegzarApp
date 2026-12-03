@@ -13,6 +13,10 @@ import 'package:begzar/modules/app_update/presentation/widgets/update_dot.dart';
 import 'package:begzar/modules/connection/di/connection_providers.dart';
 import 'package:begzar/modules/main/presentation/widgets/home_app_bar.dart';
 import 'package:begzar/modules/main/presentation/widgets/nav_bar.dart';
+import 'package:begzar/modules/scratchpad/di/scratchpad_providers.dart';
+import 'package:begzar/modules/scratchpad/domain/chain_rules.dart';
+import 'package:begzar/modules/scratchpad/presentation/controllers/scratchpad_notifier.dart';
+import 'package:begzar/modules/scratchpad/presentation/screens/scratchpad_screen.dart';
 import 'package:begzar/modules/settings/di/settings_providers.dart';
 import 'package:begzar/modules/settings/domain/entities/app_routing.dart';
 import 'package:begzar/modules/settings/domain/entities/custom_routing_rules.dart';
@@ -32,10 +36,10 @@ import 'package:begzar/modules/settings/presentation/widgets/settings_footer.dar
 import 'package:begzar/modules/settings/presentation/widgets/settings_radio_options.dart';
 import 'package:begzar/modules/settings/presentation/widgets/settings_tiles.dart';
 import 'package:begzar/modules/settings/presentation/widgets/theme_mode_dropdown.dart';
-import 'package:begzar/modules/settings/presentation/widgets/warp_mode_dropdown.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:intl/intl.dart' show BidiFormatter;
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -78,7 +82,7 @@ class SettingsScreen extends ConsumerWidget {
                       const _NetworkSection(),
                       if (ref.watch(experimentalSupportedProvider)) ...[
                         SizedBox(height: AppLayout.settingsSectionGap.h),
-                        _ExperimentalSection(preferences: preferences),
+                        const _AdvancedSection(),
                       ],
                       if (installedVersion != null) ...[
                         SizedBox(height: AppLayout.settingsSectionGap.h),
@@ -361,35 +365,34 @@ class _ConnectionSection extends ConsumerWidget {
 /// Experimental settings: a free connect runs the WARP engine, in the mode
 /// picked here, instead of dialling Begzar's servers. Shown only where the
 /// engine is built in.
-class _ExperimentalSection extends ConsumerWidget {
-  const _ExperimentalSection({required this.preferences});
-
-  final SettingsPreferences preferences;
+/// Scratchpad: the user's own multi-hop chains, in place of the default
+/// connect while it is on.
+class _AdvancedSection extends ConsumerWidget {
+  const _AdvancedSection();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final settings = ref.read(settingsProvider.notifier);
+    final profile = ref.watch(scratchpadProvider);
 
     return SettingsSection(
-      title: l10n.settingsCategoryExperimental,
+      title: l10n.settingsCategoryAdvanced,
       children: [
-        SettingsSwitchTile(
-          icon: Iconsax.flash_1_copy,
-          title: l10n.experimentalTitle,
-          subtitle: preferences.experimental
-              ? l10n.experimentalEnabled
-              : l10n.experimentalDisabled,
-          value: preferences.experimental,
-          onChanged: settings.setExperimental,
+        SettingsNavTile(
+          icon: Iconsax.hierarchy_3_copy,
+          title: l10n.scratchpadTitle,
+          subtitle: profile.enabled
+              ? l10n.scratchpadTileOn(
+                  runnableChains(
+                    profile,
+                    limits: ref.watch(chainLimitsProvider),
+                  ).length,
+                )
+              : l10n.scratchpadTileOff,
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const ScratchpadScreen())),
         ),
-        if (preferences.experimental) ...[
-          const SettingsSectionDivider(),
-          WarpModeDropdown(
-            selected: preferences.warpMode,
-            onSelected: settings.setWarpMode,
-          ),
-        ],
       ],
     );
   }
@@ -401,9 +404,21 @@ class _NetworkSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final dnsServer = ref.watch(
-      settingsProvider.select((preferences) => preferences.dnsServer),
+    final (dnsServer, secondaryDnsServer) = ref.watch(
+      settingsProvider.select(
+        (preferences) =>
+            (preferences.dnsServer, preferences.secondaryDnsServer),
+      ),
     );
+    // Each address reads left to right in every locale, so a Persian
+    // subtitle cannot reorder its digits around the dots.
+    final ltr = BidiFormatter.LTR();
+    final dnsSubtitle = secondaryDnsServer.isEmpty
+        ? dnsServer
+        : l10n.dnsServerPair(
+            ltr.wrapWithUnicode(dnsServer),
+            ltr.wrapWithUnicode(secondaryDnsServer),
+          );
     final rules = ref.watch(customRoutingProvider);
 
     return SettingsSection(
@@ -412,8 +427,12 @@ class _NetworkSection extends ConsumerWidget {
         SettingsNavTile(
           icon: Iconsax.driver_2_copy,
           title: l10n.dnsServerTitle,
-          subtitle: dnsServer,
-          onTap: () => showDnsServerDialog(context, dnsServer),
+          subtitle: dnsSubtitle,
+          onTap: () => showDnsServerDialog(
+            context,
+            primary: dnsServer,
+            secondary: secondaryDnsServer,
+          ),
         ),
         const SettingsSectionDivider(),
         SettingsNavTile(

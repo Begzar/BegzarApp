@@ -1,6 +1,8 @@
 import 'dart:io' show Platform;
 
 import 'package:begzar/app/app.dart';
+import 'package:begzar/core/layout/television.dart';
+import 'package:begzar/core/layout/television_text_fields.dart';
 import 'package:begzar/core/providers/launch_cover_provider.dart';
 import 'package:begzar/core/security/security_gate.dart';
 import 'package:begzar/modules/main/presentation/widgets/glass_bird.dart';
@@ -27,15 +29,32 @@ import 'package:intl/date_symbol_data_local.dart';
 Future<void> runBegzar({List<Override> overrides = const []}) async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // One column, everywhere: the dial, the server lists and the app bar are all
-  // laid out down the screen, and none of them has a landscape design to fall
-  // back on.
+  // One column, everywhere but a TV: the dial, the server lists and the app
+  // bar are all laid out down the screen, and none of them has a landscape
+  // design to fall back on.
   //
   // The manifest and the plist say the same thing, and they are the half that
   // matters at launch: the native splash is on screen before any of this runs,
   // so a device already held sideways would open the app sideways and only
   // turn once Dart got this far.
-  await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  //
+  // A TV has no portrait, and lays the app out for its wide screen instead;
+  // MainActivity has already turned it to landscape before the splash.
+  final television = await loadIsTelevision();
+  await SystemChrome.setPreferredOrientations(
+    television
+        ? [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
+        : [DeviceOrientation.portraitUp],
+  );
+  // A TV has no touch to hide the focus ring for. Flutter shows it only after
+  // a key from a hardware device, and Android reports keys from a phone used
+  // as the remote, or sent over adb, as a virtual keyboard's, so on a TV it is
+  // shown always.
+  if (television) {
+    FocusManager.instance.highlightStrategy =
+        FocusHighlightStrategy.alwaysTraditional;
+    TelevisionTextFields.install();
+  }
 
   // `DateFormat` carries only English until this runs, and it does not say so:
   // it throws on the first non-English locale asked of it. The symbols are
@@ -64,6 +83,7 @@ Future<void> runBegzar({List<Override> overrides = const []}) async {
   runApp(
     ProviderScope(
       overrides: [
+        isTelevisionProvider.overrideWithValue(television),
         localeProvider.overrideWith(
           () => LocaleNotifier(
             initialLocale: initialLocale.locale,

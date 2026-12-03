@@ -9,8 +9,8 @@ import 'package:begzar/modules/connection/presentation/controllers/other_vpn_not
 import 'package:begzar/modules/main/domain/connect_tap_outcome.dart';
 import 'package:begzar/modules/premium/domain/premium_connect_validation.dart';
 import 'package:begzar/modules/premium/presentation/controllers/premium_notifier.dart';
+import 'package:begzar/modules/scratchpad/presentation/controllers/scratchpad_notifier.dart';
 import 'package:begzar/modules/settings/di/settings_providers.dart';
-import 'package:begzar/modules/settings/presentation/controllers/settings_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Drives the app's two ways of asking for a connect.
@@ -256,30 +256,34 @@ class MainScreenController {
 
   /// Keyed on the subscription, not on which view the appbar is showing, so a
   /// paying user's connect button is always a premium quick connect.
-  ///
-  /// A free user with Experimental settings on connects on the WARP engine
-  /// instead of Begzar's servers, where the platform has it built in. A
-  /// subscriber never does: the switch only changes what a free connect
-  /// dials. The stored choice is awaited, so a connect made the moment the
-  /// app opens does not read the default before storage has answered.
   Future<void> _quickConnect() async {
     final connection = _ref.read(connectionProvider.notifier);
+    // Read after the stored session lands: a tap made while it is still
+    // being read would otherwise send a subscriber down the free path, and,
+    // with Scratchpad at its default, through the free chains.
+    await _ref.read(premiumProvider.notifier).ensureRestored();
     final premium = _ref.read(premiumProvider).isEntitled;
+
+    // Scratchpad, when it is on, replaces quick connect for every account;
+    // switched off, nothing below changes.
+    if (_ref.read(experimentalSupportedProvider)) {
+      final scratchpad = _ref.read(scratchpadProvider.notifier);
+      await scratchpad.ensureLoaded();
+      final profile = _ref.read(scratchpadProvider);
+      if (profile.enabled) {
+        _log.trace('quickConnect', {'scratchpad': true, 'premium': premium});
+        await connection.connectWithScratchpad(profile, entitled: premium);
+        return;
+      }
+    }
+
     if (premium) {
       _log.trace('quickConnect', {'premium': true});
       await connection.connectWithPremium();
       return;
     }
 
-    await _ref.read(settingsProvider.notifier).ensureLoaded();
-    final preferences = _ref.read(settingsProvider);
-    final warp =
-        preferences.experimental && _ref.read(experimentalSupportedProvider);
-    _log.trace('quickConnect', {'premium': false, 'warp': warp});
-    if (warp) {
-      await connection.connectWithWarp(preferences.warpMode);
-      return;
-    }
+    _log.trace('quickConnect', {'premium': false});
     await connection.connectWithApiV2();
   }
 

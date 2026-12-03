@@ -13,6 +13,7 @@ class SettingsStorage {
   static const _adsBlockKey = 'settings_ads_block';
   static const _appExcludeKey = 'settings_app_exclude';
   static const _dnsServerKey = 'settings_dns_server';
+  static const _secondaryDnsServerKey = 'settings_dns_server_secondary';
   static const _proxyOnlyKey = 'settings_proxy_only';
   static const _bypassLanKey = 'settings_bypass_lan';
   static const _systemProxyKey = 'settings_system_proxy';
@@ -24,8 +25,6 @@ class SettingsStorage {
   static const _customRoutingKey = 'settings_custom_routing';
   static const _appRoutingModeKey = 'settings_app_routing_mode';
   static const _onlySelectedAppsKey = 'settings_app_routing_only_selected';
-  static const _experimentalKey = 'settings_experimental';
-  static const _warpModeKey = 'settings_warp_mode';
 
   final AppKeyedStorage _storage;
 
@@ -110,6 +109,17 @@ class SettingsStorage {
     await _storage.write(key: _dnsServerKey, value: dns);
   }
 
+  /// Absent when the user named no secondary resolver.
+  Future<String?> readSecondaryDnsServer() =>
+      _readValue(_secondaryDnsServerKey);
+
+  /// An empty [dns] removes the stored one.
+  Future<void> writeSecondaryDnsServer(String dns) async {
+    if (dns.isEmpty) return _deleteValue(_secondaryDnsServerKey);
+    if (!_storageReady) return;
+    await _storage.write(key: _secondaryDnsServerKey, value: dns);
+  }
+
   Future<bool?> readProxyOnly() => _readBool(_proxyOnlyKey);
 
   Future<void> writeProxyOnly(bool enabled) =>
@@ -131,19 +141,6 @@ class SettingsStorage {
   Future<void> writeTunnelMode(bool enabled) =>
       _writeBool(_tunnelModeKey, enabled);
 
-  Future<bool?> readExperimental() => _readBool(_experimentalKey);
-
-  Future<void> writeExperimental(bool enabled) =>
-      _writeBool(_experimentalKey, enabled);
-
-  /// The WARP mode by its engine name. Absent until one is picked.
-  Future<String?> readWarpMode() => _readValue(_warpModeKey);
-
-  Future<void> writeWarpMode(String engineName) async {
-    if (!_storageReady) return;
-    await _storage.write(key: _warpModeKey, value: engineName);
-  }
-
   Future<String?> readLocale() => _readValue(_localeKey);
 
   Future<void> writeLocale(String code) async {
@@ -152,7 +149,7 @@ class SettingsStorage {
   }
 
   /// The theme picked in Settings, by name. Absent until one is picked, which
-  /// is what System default is.
+  /// is the default theme (`defaultThemeMode`).
   Future<String?> readThemeMode() => _readValue(_themeModeKey);
 
   Future<void> writeThemeMode(String name) async {

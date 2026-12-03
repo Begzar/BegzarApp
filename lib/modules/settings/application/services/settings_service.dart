@@ -4,7 +4,7 @@ import 'package:begzar/modules/settings/domain/entities/dns_server.dart';
 import 'package:begzar/modules/settings/domain/entities/installed_app.dart';
 import 'package:begzar/modules/settings/domain/entities/proxy_exposure.dart';
 import 'package:begzar/modules/settings/domain/entities/settings_preferences.dart';
-import 'package:begzar/modules/settings/domain/entities/warp_mode.dart';
+import 'package:fpdart/fpdart.dart';
 
 /// Reading and changing what the user has configured.
 ///
@@ -36,33 +36,30 @@ class SettingsService {
     return current.copyWith(appExclude: enabled);
   }
 
-  Future<SettingsPreferences> changeExperimental(
+  /// Takes the raw text typed in each field. The primary is required; an
+  /// empty secondary means none. A field that is not an address the engine
+  /// can query comes back as the left, and neither resolver is written.
+  ///
+  /// A secondary the same as the primary would only ask it twice, so it is
+  /// stored as none.
+  Future<Either<DnsField, SettingsPreferences>> changeDnsServers(
     SettingsPreferences current, {
-    required bool enabled,
+    required String primary,
+    required String secondary,
   }) async {
-    await _repository.writeExperimental(enabled);
-    return current.copyWith(experimental: enabled);
-  }
+    final dns = DnsServer.parse(primary);
+    if (dns == null) return left(DnsField.primary);
 
-  Future<SettingsPreferences> changeWarpMode(
-    SettingsPreferences current,
-    WarpMode mode,
-  ) async {
-    await _repository.writeWarpMode(mode);
-    return current.copyWith(warpMode: mode);
-  }
-
-  /// Takes the raw text the user typed and reports null when it is not an
-  /// address the engine can query, leaving the stored resolver alone.
-  Future<SettingsPreferences?> changeDnsServer(
-    SettingsPreferences current, {
-    required String rawValue,
-  }) async {
-    final dns = DnsServer.parse(rawValue);
-    if (dns == null) return null;
+    DnsServer? second;
+    if (secondary.trim().isNotEmpty) {
+      second = DnsServer.parse(secondary);
+      if (second == null) return left(DnsField.secondary);
+      if (second == dns) second = null;
+    }
 
     await _repository.writeDnsServer(dns);
-    return current.copyWith(dns: dns);
+    await _repository.writeSecondaryDnsServer(second);
+    return right(current.withDns(dns, second));
   }
 
   /// Applies one change to the proxy exposure and persists the result.

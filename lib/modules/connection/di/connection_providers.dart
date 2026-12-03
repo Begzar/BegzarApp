@@ -13,6 +13,9 @@ import 'package:begzar/modules/connection/data/repositories/connection_repositor
 import 'package:begzar/modules/connection/data/repositories/engine_log_repository.dart';
 import 'package:begzar/modules/connection/application/services/connection_service.dart';
 import 'package:begzar/modules/connection/domain/tunnel_options.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/scratchpad_profile.dart';
+import 'package:begzar/modules/scratchpad/presentation/controllers/scratchpad_notifier.dart';
+import 'package:begzar/modules/settings/di/settings_providers.dart';
 import 'package:begzar/modules/settings/presentation/controllers/app_routing_notifier.dart';
 import 'package:begzar/modules/settings/presentation/controllers/custom_routing_notifier.dart';
 import 'package:begzar/modules/settings/presentation/controllers/settings_notifier.dart';
@@ -74,9 +77,18 @@ final engineLogRepositoryProvider = Provider<EngineLogRepository>((ref) {
 /// uses the settings in force when it started.
 TunnelOptions _readTunnelOptions(Ref ref) {
   final settings = ref.read(settingsProvider);
+  // Scratchpad, while it is on, decides how traffic comes in. It is read
+  // here rather than at its own connect so that every check of the live
+  // tunnel asks about the mode it was actually started in.
+  final scratchpad = ref.read(scratchpadProvider);
+  final scratchpadOn =
+      scratchpad.enabled && ref.read(experimentalSupportedProvider);
   return TunnelOptions(
     dnsServer: settings.dnsServer,
-    proxyOnly: settings.exposure.proxyOnly,
+    secondaryDnsServer: settings.secondaryDnsServer,
+    proxyOnly: scratchpadOn
+        ? scratchpad.traffic.inbound == InboundMode.proxy
+        : settings.exposure.proxyOnly,
     systemProxy: settings.exposure.systemProxy,
     listenAddress: settings.exposure.listenAddress,
     customRouting: ref.read(customRoutingProvider),

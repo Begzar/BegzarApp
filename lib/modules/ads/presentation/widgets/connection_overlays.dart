@@ -1,3 +1,6 @@
+import 'package:begzar/modules/ads/presentation/states/post_connect_ad_state.dart';
+import 'package:begzar/core/layout/television.dart';
+import 'package:begzar/core/layout/television_phone_frame.dart';
 import 'dart:async';
 
 import 'package:begzar/core/providers/analytics_provider.dart';
@@ -25,30 +28,86 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:shimmer/shimmer.dart';
 
 /// Renders post-connect ad and ad-skip warning as overlays (no Navigator routes).
-class ConnectionOverlays extends ConsumerWidget {
+/// On a TV each layer is drawn in the phone frame the tabs are, so the ad
+/// reads as it does on a phone rather than stretched across a wide screen.
+Widget _framed(bool television, Widget layer) =>
+    television ? TelevisionPhoneFrame(child: layer) : layer;
+
+/// A layer that takes the remote's focus as it opens, and gives it up to a
+/// layer [covered] over it.
+Widget _focusLayer(Widget layer, {bool covered = false}) => ExcludeFocus(
+  excluding: covered,
+  child: FocusScope(autofocus: true, child: layer),
+);
+
+class ConnectionOverlays extends ConsumerStatefulWidget {
   const ConnectionOverlays({super.key, required this.child});
 
   final Widget child;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ConnectionOverlays> createState() => _ConnectionOverlaysState();
+}
+
+class _ConnectionOverlaysState extends ConsumerState<ConnectionOverlays> {
+  /// What had focus when the ad opened, to hand it back when it closes: the
+  /// overlay took it, and a remote with nothing focused has nowhere to start.
+  FocusNode? _focusBeforeAd;
+
+  void _keepFocusAcrossAd(
+    PostConnectAdState? previous,
+    PostConnectAdState? next,
+  ) {
+    if (previous == null && next != null) {
+      _focusBeforeAd = FocusManager.instance.primaryFocus;
+    } else if (previous != null && next == null) {
+      final node = _focusBeforeAd;
+      _focusBeforeAd = null;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (node != null && node.context != null && node.canRequestFocus) {
+          node.requestFocus();
+        }
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final child = widget.child;
+    ref.listen<PostConnectAdState?>(postConnectAdProvider, _keepFocusAcrossAd);
     final adState = ref.watch(postConnectAdProvider);
     final showWarning = ref.watch(adSkipWarningVisibleProvider);
+    final television = ref.watch(isTelevisionProvider);
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        child,
+        // An overlay is not a route, so nothing else keeps a remote or a
+        // keyboard from reaching what lies under it: select on the dial
+        // behind an ad would drop the tunnel the ad is gating.
+        ExcludeFocus(excluding: adState != null || showWarning, child: child),
         if (adState != null)
           Positioned.fill(
-            child: adState.isLoading
-                ? const _PostConnectAdLoadingLayer()
-                : _PostConnectAdLayer(
-                    ad: adState.ad!,
-                    enforceWait: adState.enforceWait,
-                  ),
+            child: _framed(
+              television,
+              _focusLayer(
+                covered: showWarning,
+                adState.isLoading
+                    ? const _PostConnectAdLoadingLayer()
+                    : _PostConnectAdLayer(
+                        ad: adState.ad!,
+                        enforceWait: adState.enforceWait,
+                      ),
+              ),
+            ),
           ),
-        if (showWarning) const Positioned.fill(child: _AdSkipWarningLayer()),
+        if (showWarning)
+          Positioned.fill(
+            child: _framed(
+              television,
+              _focusLayer(const _AdSkipWarningLayer()),
+            ),
+          ),
       ],
     );
   }
@@ -671,57 +730,65 @@ class _AdSkipWarningLayer extends ConsumerWidget {
 
     return Material(
       color: AppPalette.scrim.withValues(alpha: AppLayout.scrimAlpha),
-      child: Center(
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: AppLayout.coreDialogInsetH.w,
-          ),
-          child: AppGlassPanel(
-            style: AppGlass.dialog(
-              context.palette,
-              cornerRadius: AppLayout.coreDialogRadius.r,
+      // The sides only: on a TV they hold the card to a phone's width.
+      child: SafeArea(
+        top: false,
+        bottom: false,
+        child: Center(
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: AppLayout.coreDialogInsetH.w,
             ),
-            child: Padding(
-              padding: EdgeInsets.all(AppLayout.inkDialogPad.w),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: InkDialogEmblem(
-                      icon: Iconsax.warning_2,
-                      color: AdsPalette.of(context).warningGlyph,
-                    ),
-                  ),
-                  SizedBox(height: AppLayout.inkDialogEmblemGap.h),
-                  InkDialogText(
-                    title: l10n.adSkipWarningTitle,
-                    message: l10n.adSkipWarningMessage,
-                  ),
-                  SizedBox(height: AppLayout.inkDialogActionsGap.h),
-                  InkDialogActions(
-                    cancelLabel: l10n.cancel,
-                    onCancel: () =>
-                        ref.read(adSkipWarningVisibleProvider.notifier).hide(),
-                    // The colour every other offer of premium is made in.
-                    action: InkFilledButton(
-                      label: l10n.buyPremium,
-                      color: PremiumPalette.of(context).offerBuy,
-                      leading: PurchaseDestinationMark(
-                        size: AppLayout.inkButtonGlyph.sp,
+            child: AppGlassPanel(
+              style: AppGlass.dialog(
+                context.palette,
+                cornerRadius: AppLayout.coreDialogRadius.r,
+              ),
+              child: Padding(
+                padding: EdgeInsets.all(AppLayout.inkDialogPad.w),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Center(
+                      child: InkDialogEmblem(
+                        icon: Iconsax.warning_2,
+                        color: AdsPalette.of(context).warningGlyph,
                       ),
-                      onPressed: () async {
-                        // Read before hiding: hiding takes this layer, and the
-                        // ref it would be read through, off screen.
-                        final purchase = ref.read(
-                          premiumPurchaseLauncherProvider,
-                        );
-                        ref.read(adSkipWarningVisibleProvider.notifier).hide();
-                        await purchase.open();
-                      },
                     ),
-                  ),
-                ],
+                    SizedBox(height: AppLayout.inkDialogEmblemGap.h),
+                    InkDialogText(
+                      title: l10n.adSkipWarningTitle,
+                      message: l10n.adSkipWarningMessage,
+                    ),
+                    SizedBox(height: AppLayout.inkDialogActionsGap.h),
+                    InkDialogActions(
+                      cancelLabel: l10n.cancel,
+                      onCancel: () => ref
+                          .read(adSkipWarningVisibleProvider.notifier)
+                          .hide(),
+                      // The colour every other offer of premium is made in.
+                      action: InkFilledButton(
+                        label: l10n.buyPremium,
+                        color: PremiumPalette.of(context).offerBuy,
+                        leading: PurchaseDestinationMark(
+                          size: AppLayout.inkButtonGlyph.sp,
+                        ),
+                        onPressed: () async {
+                          // Read before hiding: hiding takes this layer, and the
+                          // ref it would be read through, off screen.
+                          final purchase = ref.read(
+                            premiumPurchaseLauncherProvider,
+                          );
+                          ref
+                              .read(adSkipWarningVisibleProvider.notifier)
+                              .hide();
+                          await purchase.open();
+                        },
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

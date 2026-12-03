@@ -12,11 +12,12 @@ import 'package:begzar/modules/connection/domain/tunnel_mode.dart';
 import 'package:begzar/modules/connection/domain/tunnel_options.dart';
 import 'package:begzar/modules/connection/data/datasources/local_port_allocator.dart';
 import 'package:begzar/modules/connection/data/datasources/other_vpn_data_source.dart';
+import 'package:begzar/modules/connection/data/datasources/chain_engine_payload.dart';
 import 'package:begzar/modules/connection/data/datasources/proxy_core_adapter.dart';
 import 'package:begzar/modules/connection/data/datasources/tunnel_helper.dart';
 import 'package:begzar/modules/connection/data/tunnel_failures.dart';
 import 'package:begzar/modules/settings/domain/entities/app_routing.dart';
-import 'package:begzar/modules/settings/domain/entities/warp_mode.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/chain_plan.dart';
 import 'package:fpdart/fpdart.dart' hide State;
 
 /// Drives the proxy engine: the only place that decides VPN versus proxy mode
@@ -222,6 +223,7 @@ class ConnectionRepository {
         await _adapter.startProxyMode(
           config,
           dnsServer: options.dnsServer,
+          secondaryDnsServer: options.secondaryDnsServer,
           socksPort: socksPort,
           listenAddress: options.listenAddress,
           customRouting: options.customRouting,
@@ -261,6 +263,7 @@ class ConnectionRepository {
         await _adapter.startVpnMode(
           config,
           dnsServer: options.dnsServer,
+          secondaryDnsServer: options.secondaryDnsServer,
           appRouting: options.appRouting,
           customRouting: options.customRouting,
         );
@@ -286,34 +289,43 @@ class ConnectionRepository {
     }
   }
 
-  /// Opens the tunnel on the WARP engine in [mode] (Experimental settings)
-  /// and reports which mode it settled on.
+  /// Opens the tunnel on a Scratchpad chain and reports which mode it
+  /// settled on.
   ///
-  /// The engine is built into the Android and iOS cores only, so this is
-  /// [connect]'s mobile path: no Windows helper and no system proxy. Proxy
-  /// Only on Android serves SOCKS on the same allocated port xray would use,
-  /// on loopback: the engine does not share with the LAN.
-  Future<Either<ConnectionFailure, TunnelMode>> connectWarp(
-    WarpMode mode,
+  /// The mobile path: no Windows helper and no system proxy. The DNS servers, custom routing
+  /// rules and app routing come from Settings; whether it is a tunnel or
+  /// Proxy Only is Scratchpad's inbound choice, which [options] carries.
+  Future<Either<ConnectionFailure, TunnelMode>> connectChain(
+    ChainPlan plan,
     TunnelOptions options,
   ) async {
     if (!_adapter.engineAvailable) return left(_engineMissing);
     try {
       await _adapter.initialize();
 
-      // As in [connect]: Apple keeps an open tunnel and swaps the engine in
-      // it; everywhere else the old engine goes first.
       final reuseAppleTunnel =
           (Platform.isIOS || Platform.isMacOS) &&
           await _adapter.isTunnelActive();
       if (reuseAppleTunnel) {
-        _log.trace('warp.reuse', {'platform': 'apple'});
+        _log.trace('chain.reuse', {'platform': 'apple'});
       } else {
         await _stopHelperThenEngine();
         await Future.delayed(const Duration(milliseconds: 300));
       }
 
+      // Scratchpad's inbound choice arrives as [TunnelOptions.proxyOnly].
       final isProxyOnly = !_forceVpnOnly && options.proxyOnly;
+      final payload = chainEnginePayload(
+        plan,
+        dnsServer: options.dnsServer,
+        secondaryDnsServer: options.secondaryDnsServer,
+        forwardTunnelDns: !isProxyOnly,
+        customRouting: options.customRouting,
+      );
+      _log.trace('chain.dial', {
+        'hops': plan.hops.length,
+        'proxyOnly': isProxyOnly,
+      });
       if (isProxyOnly) {
         final socksPort = await _ports.resolve(
           kDefaultProxyPort,
@@ -321,37 +333,27 @@ class ConnectionRepository {
           host: kLocalhostListen,
         );
         _activeSocksPort = socksPort;
-        _log.trace('warp.proxyOnly', {
-          'mode': mode.engineName,
-          'socksPort': socksPort,
-        });
-        await _adapter.startWarpMode(
-          mode,
+        await _adapter.startChainMode(
+          payload,
           vpnMode: false,
-          dnsServer: options.dnsServer,
           socksPort: socksPort,
         );
         return right(TunnelMode.proxy);
       }
-
-      _log.trace('warp.vpn', {'mode': mode.engineName});
-      await _adapter.startWarpMode(
-        mode,
+      await _adapter.startChainMode(
+        payload,
         vpnMode: true,
-        dnsServer: options.dnsServer,
         appRouting: options.appRouting,
       );
       return right(TunnelMode.vpn);
     } on ConnectionFailure catch (failure) {
-      _log.error('warp.failed', {'type': failure.runtimeType});
+      _log.error('chain.failed', {'type': failure.runtimeType});
       await _unwindFailedStart(tunnel: _appleTunnel);
       return left(failure);
     } catch (e) {
-      _log.error('warp.threw', {'type': e.runtimeType}, e);
+      _log.error('chain.threw', {'type': e.runtimeType}, e);
       await _unwindFailedStart(tunnel: _appleTunnel);
-      return left(
-        tunnelFailure('WARP connection failed: ${mode.engineName}', e),
-      );
+      return left(tunnelFailure('Chain connection failed', e));
     }
   }
 

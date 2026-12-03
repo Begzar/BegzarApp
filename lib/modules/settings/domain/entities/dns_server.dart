@@ -1,3 +1,7 @@
+/// Which of the DNS dialog's two fields holds a value the engine cannot
+/// query.
+enum DnsField { primary, secondary }
+
 /// The resolver address the engine is told to use.
 ///
 /// The engine is handed this string verbatim, so a value that is not an

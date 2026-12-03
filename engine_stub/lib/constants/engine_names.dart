@@ -6,4 +6,7 @@ enum EngineNames {
   xray,
   outline,
   warp,
+
+  /// Several hops in a row, configured in Scratchpad.
+  chain,
 }

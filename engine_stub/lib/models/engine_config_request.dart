@@ -25,6 +25,7 @@ class EngineConfigRequest {
     this.httpPort,
     this.resolveServerOutsideTunnel = false,
     this.forwardTunnelDns = false,
+    this.secondaryDnsServer = '',
   });
 
   /// A `vless://`, `vmess://`, `trojan://`, `ss://` or other share link. It
@@ -38,6 +39,10 @@ class EngineConfigRequest {
   /// The resolver the proxy server's own name, and with [forwardTunnelDns]
   /// every DNS query a tunnel hands over, is sent to.
   final String dnsServer;
+
+  /// The resolver asked when [dnsServer] does not answer; empty asks
+  /// [dnsServer] alone.
+  final String secondaryDnsServer;
 
   final List<String> directDomains;
   final List<String> directIps;

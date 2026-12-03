@@ -6,7 +6,6 @@ import 'package:begzar/modules/settings/domain/entities/app_routing.dart';
 import 'package:begzar/modules/settings/domain/entities/custom_routing_rules.dart';
 import 'package:begzar/modules/settings/domain/entities/dns_server.dart';
 import 'package:begzar/modules/settings/domain/entities/proxy_exposure.dart';
-import 'package:begzar/modules/settings/domain/entities/warp_mode.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../support/memory_keyed_storage.dart';
@@ -128,44 +127,6 @@ void main() {
         expect(preferences.exposure.mode, ExposureMode.tunnel);
       },
     );
-  });
-
-  group('Experimental settings', () {
-    test('are off, in MASQUE, until something is stored', () async {
-      final preferences = await _repository(
-        MemoryKeyedStorage(),
-      ).readPreferences();
-
-      expect(preferences.experimental, isFalse);
-      expect(preferences.warpMode, WarpMode.masque);
-    });
-
-    test('read back what a previous launch wrote', () async {
-      final store = MemoryKeyedStorage();
-      await _repository(store).writeExperimental(true);
-      await _repository(store).writeWarpMode(WarpMode.gool);
-
-      expect(store.values['settings_experimental'], 'true');
-      expect(store.values['settings_warp_mode'], 'gool');
-      final preferences = await _repository(store).readPreferences();
-      expect(preferences.experimental, isTrue);
-      expect(preferences.warpMode, WarpMode.gool);
-    });
-
-    test('a mode this build does not know reads as MASQUE', () async {
-      final preferences = await _repository(
-        MemoryKeyedStorage({'settings_warp_mode': 'teleport'}),
-      ).readPreferences();
-
-      expect(preferences.warpMode, WarpMode.masque);
-    });
-
-    test('a store that will not answer leaves them off', () async {
-      final repository = _brokenRepository();
-      await repository.writeExperimental(true);
-
-      expect((await repository.readPreferences()).experimental, isFalse);
-    });
   });
 
   group('writeProxyExposure', () {

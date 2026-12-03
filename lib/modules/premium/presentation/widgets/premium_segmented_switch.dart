@@ -1,3 +1,4 @@
+import 'package:begzar/core/widgets/focusable_tap.dart';
 import 'package:begzar/core/layout/app_layout.dart';
 import 'package:begzar/modules/premium/presentation/premium_palette.dart';
 import 'package:flutter/material.dart';
@@ -113,7 +114,7 @@ class _Segment extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: GestureDetector(
+      child: FocusableTap(
         behavior: HitTestBehavior.opaque,
         onTap: selected ? null : onTap,
         child: Center(

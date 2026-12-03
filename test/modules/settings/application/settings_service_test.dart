@@ -31,30 +31,115 @@ void main() {
       final harness = _service();
       final start = SettingsPreferences.initial(systemProxySupported: false);
 
-      final next = await harness.service.changeDnsServer(
+      final next = await harness.service.changeAppExclude(start, enabled: true);
+
+      expect(next.appExclude, isTrue);
+      expect(harness.store.values['settings_app_exclude'], isNotNull);
+    });
+  });
+
+  group('changing the DNS servers', () {
+    final start = SettingsPreferences.initial(systemProxySupported: false);
+
+    test('writes the primary and the secondary', () async {
+      final harness = _service();
+
+      final next = await harness.service.changeDnsServers(
         start,
-        rawValue: '1.1.1.1',
+        primary: ' 1.1.1.1 ',
+        secondary: '2606:4700:4700::1001',
       );
 
-      expect(next?.dnsServer, '1.1.1.1');
+      final prefs = next.getOrElse((_) => fail('refused'));
+      expect(prefs.dnsServer, '1.1.1.1');
+      expect(prefs.secondaryDnsServer, '2606:4700:4700::1001');
       expect(harness.store.values['settings_dns_server'], '1.1.1.1');
+      expect(
+        harness.store.values['settings_dns_server_secondary'],
+        '2606:4700:4700::1001',
+      );
     });
 
     test(
-      'a resolver the engine cannot query is refused, and nothing is written',
+      'takes an empty secondary as none, and clears the stored one',
       () async {
         final harness = _service();
-        final start = SettingsPreferences.initial(systemProxySupported: false);
-
-        final next = await harness.service.changeDnsServer(
+        await harness.service.changeDnsServers(
           start,
-          rawValue: 'dns.google',
+          primary: '1.1.1.1',
+          secondary: '1.0.0.1',
         );
 
-        expect(next, isNull);
-        expect(harness.store.values, isEmpty);
+        final next = await harness.service.changeDnsServers(
+          start,
+          primary: '9.9.9.9',
+          secondary: '   ',
+        );
+
+        final prefs = next.getOrElse((_) => fail('refused'));
+        expect(prefs.secondaryDns, isNull);
+        expect(prefs.secondaryDnsServer, isEmpty);
+        expect(
+          harness.store.values.containsKey('settings_dns_server_secondary'),
+          isFalse,
+        );
       },
     );
+
+    test('stores a secondary that repeats the primary as none', () async {
+      final harness = _service();
+
+      final next = await harness.service.changeDnsServers(
+        start,
+        primary: '8.8.8.8',
+        secondary: '8.8.8.8',
+      );
+
+      expect(next.getOrElse((_) => fail('refused')).secondaryDns, isNull);
+    });
+
+    test('refuses a primary it cannot query, and writes nothing', () async {
+      final harness = _service();
+
+      final next = await harness.service.changeDnsServers(
+        start,
+        primary: '',
+        secondary: '1.0.0.1',
+      );
+
+      expect(next.getLeft().toNullable(), DnsField.primary);
+      expect(harness.store.values, isEmpty);
+    });
+
+    test('refuses a secondary it cannot query, and writes nothing', () async {
+      final harness = _service();
+
+      final next = await harness.service.changeDnsServers(
+        start,
+        primary: '1.1.1.1',
+        secondary: 'dns.google',
+      );
+
+      expect(next.getLeft().toNullable(), DnsField.secondary);
+      expect(harness.store.values, isEmpty);
+    });
+
+    test('reads both back on the next launch', () async {
+      final harness = _service();
+      await harness.service.changeDnsServers(
+        start,
+        primary: '9.9.9.9',
+        secondary: '149.112.112.112',
+      );
+
+      final read = await SettingsRepository(
+        storage: SettingsStorage(storage: harness.store),
+        systemProxySupported: false,
+      ).readPreferences();
+
+      expect(read.dnsServer, '9.9.9.9');
+      expect(read.secondaryDnsServer, '149.112.112.112');
+    });
 
     test('leaves the other preferences as they were', () async {
       final harness = _service();

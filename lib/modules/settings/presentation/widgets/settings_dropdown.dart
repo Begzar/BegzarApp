@@ -1,4 +1,5 @@
 import 'package:begzar/core/layout/app_layout.dart';
+import 'package:begzar/core/layout/television.dart';
 import 'package:begzar/core/theme/app_fonts.dart';
 import 'package:begzar/modules/settings/presentation/settings_palette.dart';
 import 'package:begzar/modules/settings/presentation/widgets/settings_tiles.dart';
@@ -12,6 +13,10 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 /// opens, closes and answers the keyboard the way the platform's menus do.
 /// The field is drawn as a settings row, borderless, so it sits in a settings
 /// card like any other row, and the chosen entry carries a tick in the menu.
+///
+/// On a TV it is a row that opens a menu instead. Material's field takes the
+/// up and down arrows to step through its entries even while it is closed, so
+/// a remote could neither pass it nor tell what it had chosen.
 class SettingsDropdown<T> extends StatelessWidget {
   const SettingsDropdown({
     super.key,
@@ -147,14 +152,49 @@ class SettingsDropdown<T> extends StatelessWidget {
     size: AppLayout.settingsChevronSize.sp,
   );
 
+  TextStyle _labelStyle(SettingsPalette palette) =>
+      TextStyle(color: palette.textTertiary, fontSize: AppLayout.textMd.sp);
+
+  TextStyle _valueStyle(SettingsPalette palette) => TextStyle(
+    color: palette.textPrimary,
+    fontFamily: _fontFamilyOf(selected),
+    fontSize: AppLayout.textXl.sp,
+    fontWeight: FontWeight.w500,
+  );
+
+  /// The menu as a settings card: its corners and hairline rim, on the
+  /// dialog's surface, with no Material tint washing it towards the seed.
+  MenuStyle _menuStyle(SettingsPalette palette, {Size? minimumSize}) =>
+      MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(palette.menuSurface),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        shadowColor: WidgetStatePropertyAll(palette.menuShadow),
+        elevation: const WidgetStatePropertyAll(
+          AppLayout.settingsMenuElevation,
+        ),
+        side: WidgetStatePropertyAll(BorderSide(color: palette.border)),
+        padding: WidgetStatePropertyAll(
+          EdgeInsets.symmetric(vertical: AppLayout.settingsMenuPadV.h),
+        ),
+        minimumSize: minimumSize == null
+            ? null
+            : WidgetStatePropertyAll(minimumSize),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(
+              AppLayout.settingsLanguageMenuRadius.r,
+            ),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
+    if (TelevisionScope.of(context)) return _televisionField(context);
+
     final palette = SettingsPalette.of(context);
     final selected = this.selected;
-    final labelStyle = TextStyle(
-      color: palette.textTertiary,
-      fontSize: AppLayout.textMd.sp,
-    );
+    final labelStyle = _labelStyle(palette);
 
     return DropdownMenu<T>(
       // Material writes the field's text only when the selection changes, so
@@ -177,12 +217,7 @@ class SettingsDropdown<T> extends StatelessWidget {
       ),
       trailingIcon: _chevron(palette, Iconsax.arrow_down_1_copy),
       selectedTrailingIcon: _chevron(palette, Iconsax.arrow_up_2_copy),
-      textStyle: TextStyle(
-        color: palette.textPrimary,
-        fontFamily: _fontFamilyOf(selected),
-        fontSize: AppLayout.textXl.sp,
-        fontWeight: FontWeight.w500,
-      ),
+      textStyle: _valueStyle(palette),
       inputDecorationTheme: InputDecorationThemeData(
         border: InputBorder.none,
         // Material holds a leading icon to a 48-point square, which would
@@ -198,30 +233,92 @@ class SettingsDropdown<T> extends StatelessWidget {
       ),
       // Clear of the row, so the menu reads as raised over the card.
       alignmentOffset: Offset(0, AppLayout.settingsMenuGap.h),
-      // A settings card: the card's corners and hairline rim, on the dialog's
-      // surface, with no Material tint washing it towards the theme's seed.
-      menuStyle: MenuStyle(
-        backgroundColor: WidgetStatePropertyAll(palette.menuSurface),
-        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-        shadowColor: WidgetStatePropertyAll(palette.menuShadow),
-        elevation: const WidgetStatePropertyAll(
-          AppLayout.settingsMenuElevation,
-        ),
-        side: WidgetStatePropertyAll(BorderSide(color: palette.border)),
-        padding: WidgetStatePropertyAll(
-          EdgeInsets.symmetric(vertical: AppLayout.settingsMenuPadV.h),
-        ),
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(
-              AppLayout.settingsLanguageMenuRadius.r,
+      menuStyle: _menuStyle(palette),
+      dropdownMenuEntries: [
+        for (final choice in choices) _entry(palette, choice),
+      ],
+    );
+  }
+
+  /// The TV's field: the same row, which select opens into the same menu,
+  /// the chosen entry holding focus so the remote starts from it.
+  Widget _televisionField(BuildContext context) {
+    final palette = SettingsPalette.of(context);
+    final selected = this.selected;
+
+    return LayoutBuilder(
+      builder: (context, constraints) => MenuAnchor(
+        // As wide as the row, as Material's own field draws its menu; left
+        // unconstrained, the panel shrinks to its longest label.
+        crossAxisUnconstrained: false,
+        alignmentOffset: Offset(0, AppLayout.settingsMenuGap.h),
+        style: _menuStyle(palette, minimumSize: Size(constraints.maxWidth, 0)),
+        menuChildren: [
+          for (final choice in choices)
+            MenuItemButton(
+              autofocus: choice == selected,
+              style: _entry(palette, choice).style,
+              trailingIcon: _entry(palette, choice).trailingIcon,
+              onPressed: () => onSelected(choice),
+              child: _entryLabel(palette, choice, choice == selected),
+            ),
+        ],
+        // A menu is not a route, so the remote's back would go past it to
+        // the page, and on the first-run page out of the app; it closes the
+        // menu first.
+        builder: (context, menu, _) => BackButtonListener(
+          onBackButtonPressed: () async {
+            if (!menu.isOpen) return false;
+            menu.close();
+            return true;
+          },
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: () => menu.isOpen ? menu.close() : menu.open(),
+              child: Padding(
+                padding: EdgeInsetsDirectional.only(
+                  top: AppLayout.settingsTilePadV.h,
+                  bottom: AppLayout.settingsTilePadV.h,
+                  end: AppLayout.settingsTilePadH.w,
+                ),
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: _iconPadding,
+                      child: SettingsTileIcon(icon: icon),
+                    ),
+                    SizedBox(width: _materialIconToTextGap),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(label, style: _labelStyle(palette)),
+                          if (selected != null)
+                            Text(
+                              labelOf(selected),
+                              locale: localeOf?.call(selected),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: _valueStyle(palette),
+                            ),
+                        ],
+                      ),
+                    ),
+                    _chevron(
+                      palette,
+                      menu.isOpen
+                          ? Iconsax.arrow_up_2_copy
+                          : Iconsax.arrow_down_1_copy,
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
       ),
-      dropdownMenuEntries: [
-        for (final choice in choices) _entry(palette, choice),
-      ],
     );
   }
 }

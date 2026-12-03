@@ -1,7 +1,7 @@
 import 'package:begzar/core/data/local/secure_storage/flutter_secure_storage_provider.dart';
 import 'package:begzar/core/providers/analytics_provider.dart';
+import 'package:begzar/modules/settings/domain/entities/dns_server.dart';
 import 'package:begzar/modules/settings/domain/entities/proxy_exposure.dart';
-import 'package:begzar/modules/settings/domain/entities/warp_mode.dart';
 import 'package:begzar/modules/settings/presentation/controllers/settings_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -39,29 +39,6 @@ void main() {
       ]);
     });
 
-    test('should record Experimental settings and the WARP mode', () async {
-      final analytics = RecordingAnalytics();
-      final container = await _container(analytics);
-      final settings = container.read(settingsProvider.notifier);
-
-      await settings.setExperimental(true);
-      await settings.setWarpMode(WarpMode.masquePsiphon);
-      await settings.setExperimental(false);
-
-      final preferences = container.read(settingsProvider);
-      expect(preferences.experimental, isFalse);
-      expect(
-        preferences.warpMode,
-        WarpMode.masquePsiphon,
-        reason: 'turning it off keeps the mode for when it comes back on',
-      );
-      expect(analytics.callsTo(#logSettingChanged), [
-        {#setting: 'experimental', #value: 'on'},
-        {#setting: 'experimental_mode', #value: 'masque_psiphon'},
-        {#setting: 'experimental', #value: 'off'},
-      ]);
-    });
-
     test('should record the connection mode', () async {
       final analytics = RecordingAnalytics();
       final container = await _container(analytics);
@@ -82,8 +59,11 @@ void main() {
       final analytics = RecordingAnalytics();
       final container = await _container(analytics);
 
-      await container.read(settingsProvider.notifier).setDnsServer('1.1.1.1');
+      final refused = await container
+          .read(settingsProvider.notifier)
+          .setDnsServers(primary: '1.1.1.1');
 
+      expect(refused, isNull);
       expect(analytics.callsTo(#logSettingChanged), [
         {#setting: 'dns', #value: 'custom'},
       ]);
@@ -93,21 +73,49 @@ void main() {
       final analytics = RecordingAnalytics();
       final container = await _container(analytics);
 
-      await container.read(settingsProvider.notifier).setDnsServer('8.8.8.8');
+      await container
+          .read(settingsProvider.notifier)
+          .setDnsServers(primary: '8.8.8.8');
 
       expect(analytics.callsTo(#logSettingChanged), [
         {#setting: 'dns', #value: 'default'},
       ]);
     });
 
+    // Whether a secondary is set, never its address.
+    test('should record a secondary being set and cleared', () async {
+      final analytics = RecordingAnalytics();
+      final container = await _container(analytics);
+      final notifier = container.read(settingsProvider.notifier);
+
+      await notifier.setDnsServers(primary: '8.8.8.8', secondary: '8.8.4.4');
+      await notifier.setDnsServers(primary: '8.8.8.8', secondary: '1.0.0.1');
+      await notifier.setDnsServers(primary: '8.8.8.8');
+
+      expect(analytics.callsTo(#logSettingChanged), [
+        {#setting: 'dns', #value: 'default'},
+        {#setting: 'dns_secondary', #value: 'on'},
+        {#setting: 'dns', #value: 'default'},
+        {#setting: 'dns', #value: 'default'},
+        {#setting: 'dns_secondary', #value: 'off'},
+      ]);
+      expect(container.read(settingsProvider).secondaryDns, isNull);
+    });
+
     test('should record nothing for a resolver it refused', () async {
       final analytics = RecordingAnalytics();
       final container = await _container(analytics);
 
-      await container
-          .read(settingsProvider.notifier)
-          .setDnsServer('not-an-address');
+      final notifier = container.read(settingsProvider.notifier);
 
+      expect(
+        await notifier.setDnsServers(primary: 'not-an-address'),
+        DnsField.primary,
+      );
+      expect(
+        await notifier.setDnsServers(primary: '1.1.1.1', secondary: '1.1'),
+        DnsField.secondary,
+      );
       expect(analytics.callsTo(#logSettingChanged), isEmpty);
     });
   });

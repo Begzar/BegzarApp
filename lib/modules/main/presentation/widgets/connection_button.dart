@@ -1,4 +1,6 @@
 import 'package:begzar/core/layout/app_layout.dart';
+import 'package:begzar/core/layout/television.dart';
+import 'package:begzar/core/widgets/focusable_tap.dart';
 import 'package:begzar/modules/ads/di/ads_providers.dart';
 import 'package:begzar/modules/connection/domain/entities/connection_entity.dart';
 import 'package:begzar/modules/connection/domain/enums/connection_status_enum.dart';
@@ -45,11 +47,18 @@ class _ConnectionButtonWidgetState
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          LaunchDialSlot(
-            builder: (context, covered) => ConnectionDial(
-              status: connection.status,
-              pressed: _pressed,
-              invite: !covered,
+          // The dial alone takes focus, so a remote's ring is drawn round
+          // it; on a TV it holds focus from the start, the one thing on
+          // home a remote is picked up to press.
+          FocusableTap.keys(
+            onTap: _handleTap,
+            autofocus: ref.watch(isTelevisionProvider),
+            child: LaunchDialSlot(
+              builder: (context, covered) => ConnectionDial(
+                status: connection.status,
+                pressed: _pressed,
+                invite: !covered,
+              ),
             ),
           ),
           SizedBox(height: AppLayout.mainDialToTextGap.h),

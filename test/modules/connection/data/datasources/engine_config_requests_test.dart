@@ -70,6 +70,7 @@ void main() {
       expect(request.listenAddress, '127.0.0.1');
       expect(request.logLevel, 'warning');
       expect(request.dnsServer, '8.8.8.8');
+      expect(request.secondaryDnsServer, isEmpty);
       expect(request.httpPort, isNull);
       expect(request.appsBypassing, isEmpty);
       expect(request.appsOnlyThrough, isEmpty);
@@ -85,9 +86,11 @@ void main() {
           shareLink: _link,
           platform: platform,
           dnsServer: _dnsServer,
+          secondaryDnsServer: '192.0.2.54',
           customRouting: _rules,
         );
 
+        expect(request.secondaryDnsServer, '192.0.2.54');
         expect(
           request.forwardTunnelDns,
           isTrue,

@@ -1,3 +1,4 @@
+import 'package:begzar/core/widgets/focusable_tap.dart';
 import 'package:begzar/core/layout/app_layout.dart';
 import 'package:begzar/core/theme/app_fonts.dart';
 import 'package:begzar/core/theme/app_palette.dart';
@@ -275,7 +276,7 @@ class _FilterPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = context.palette;
-    return GestureDetector(
+    return FocusableTap(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
       child: Container(

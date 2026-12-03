@@ -5,7 +5,6 @@ import 'package:begzar/modules/connection/data/repositories/connection_repositor
 import 'package:begzar/modules/connection/domain/errors/connection_failure.dart';
 import 'package:begzar/modules/connection/domain/tunnel_mode.dart';
 import 'package:begzar/modules/settings/domain/entities/app_routing.dart';
-import 'package:begzar/modules/settings/domain/entities/warp_mode.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:begzar_engine/begzar_engine.dart';
@@ -116,20 +115,6 @@ void main() {
       final result = await ConnectionRepository(
         adapter,
       ).connect(dialableConfig('a'), testTunnelOptions());
-
-      expect(
-        result.getLeft().toNullable()?.userFacingKey,
-        UserFacingErrorKeys.engineMissing,
-      );
-      expect(adapter.events, isEmpty);
-    });
-
-    test('should say the engine is missing for WARP too', () async {
-      final adapter = FakeProxyCoreAdapter(engineAvailable: false);
-
-      final result = await ConnectionRepository(
-        adapter,
-      ).connectWarp(WarpMode.warp, testTunnelOptions());
 
       expect(
         result.getLeft().toNullable()?.userFacingKey,

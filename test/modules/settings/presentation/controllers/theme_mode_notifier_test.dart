@@ -36,8 +36,16 @@ ProviderContainer _container(
 
 void main() {
   group('ThemeModeNotifier', () {
-    test('should start on system default with nothing stored', () async {
+    test('should start on dark with nothing stored', () async {
       final container = _container(MemoryKeyedStorage());
+
+      await container.read(themeModeProvider.notifier).ensureLoaded();
+
+      expect(container.read(themeModeProvider), ThemeMode.dark);
+    });
+
+    test('should restore a stored system default', () async {
+      final container = _container(MemoryKeyedStorage({_key: 'system'}));
 
       await container.read(themeModeProvider.notifier).ensureLoaded();
 
@@ -52,20 +60,20 @@ void main() {
       expect(container.read(themeModeProvider), ThemeMode.light);
     });
 
-    test('should treat an unknown value as system default', () async {
+    test('should treat an unknown value as dark', () async {
       final container = _container(MemoryKeyedStorage({_key: 'sepia'}));
 
       await container.read(themeModeProvider.notifier).ensureLoaded();
 
-      expect(container.read(themeModeProvider), ThemeMode.system);
+      expect(container.read(themeModeProvider), ThemeMode.dark);
     });
 
-    test('should keep system default when the store cannot be read', () async {
+    test('should keep dark when the store cannot be read', () async {
       final container = _container(const FailingKeyedStorage());
 
       await container.read(themeModeProvider.notifier).ensureLoaded();
 
-      expect(container.read(themeModeProvider), ThemeMode.system);
+      expect(container.read(themeModeProvider), ThemeMode.dark);
     });
 
     test('should write the pick by name', () async {
@@ -117,9 +125,23 @@ void main() {
       final notifier = container.read(themeModeProvider.notifier);
       await notifier.ensureLoaded();
 
-      await notifier.setThemeMode(ThemeMode.dark);
+      await notifier.setThemeMode(ThemeMode.light);
 
-      expect(launchAppearance.followed.last, ThemeMode.dark);
+      expect(launchAppearance.followed.last, ThemeMode.light);
+    });
+
+    // The launch window follows the phone until it is told otherwise, so an
+    // install that never picked has dark handed over on its first launch.
+    test('should hand the default to the launch window', () async {
+      final launchAppearance = RecordingLaunchAppearance();
+      final container = _container(
+        MemoryKeyedStorage(),
+        launchAppearance: launchAppearance,
+      );
+
+      await container.read(themeModeProvider.notifier).ensureLoaded();
+
+      expect(launchAppearance.followed, [ThemeMode.dark]);
     });
 
     // A pick made before this build shipped was never handed over; reading it
@@ -156,13 +178,13 @@ void main() {
         overrides: [
           flutterSecureStorageProvider.overrideWithValue(MemoryKeyedStorage()),
           themeModeProvider.overrideWith(
-            () => ThemeModeNotifier(initial: ThemeMode.dark),
+            () => ThemeModeNotifier(initial: ThemeMode.light),
           ),
         ],
       );
       addTearDown(container.dispose);
 
-      expect(container.read(themeModeProvider), ThemeMode.dark);
+      expect(container.read(themeModeProvider), ThemeMode.light);
     });
   });
 }

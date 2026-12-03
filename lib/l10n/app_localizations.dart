@@ -166,6 +166,10 @@ extension AppLocalizationsX on AppLocalizations {
       // a fifth translation of the same sentence to every .arb file.
       UserFacingErrorKeys.locationUnavailable => locationUnavailable,
       UserFacingErrorKeys.engineLogUnavailable => errEngineLogUnavailable,
+      UserFacingErrorKeys.scratchpadNoChains => errScratchpadNoChains,
+      UserFacingErrorKeys.scratchpadLocationEmpty => errScratchpadLocationEmpty,
+      UserFacingErrorKeys.scratchpadNoLocations => errScratchpadNoLocations,
+      UserFacingErrorKeys.noPremiumMembership => errNoPremiumMembership,
       UserFacingErrorKeys.engineMissing => errEngineMissing,
       UserFacingErrorKeys.loginFailed => errLoginFailed,
       UserFacingErrorKeys.loadSubscription => errLoadSubscription,

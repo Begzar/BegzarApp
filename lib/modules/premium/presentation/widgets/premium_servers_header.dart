@@ -1,3 +1,4 @@
+import 'package:begzar/core/widgets/focusable_tap.dart';
 import 'package:begzar/core/layout/app_layout.dart';
 import 'package:begzar/core/theme/app_fonts.dart';
 import 'package:begzar/core/theme/app_palette.dart';
@@ -129,7 +130,7 @@ class _RefreshButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = PremiumPalette.of(context);
-    return GestureDetector(
+    return FocusableTap(
       onTap: onTap,
       child: AppGlassPanel(
         style: AppGlass.chip(
@@ -182,7 +183,7 @@ class _DisconnectButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = PremiumPalette.of(context);
-    return GestureDetector(
+    return FocusableTap(
       onTap: onTap,
       child: AppGlassPanel(
         style: AppGlass.chip(
