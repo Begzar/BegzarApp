@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:begzar/app/app.dart';
@@ -5,6 +6,7 @@ import 'package:begzar/core/layout/television.dart';
 import 'package:begzar/core/layout/television_text_fields.dart';
 import 'package:begzar/core/providers/launch_cover_provider.dart';
 import 'package:begzar/core/security/security_gate.dart';
+import 'package:begzar/core/services/system_proxy_service.dart';
 import 'package:begzar/modules/main/presentation/widgets/glass_bird.dart';
 import 'package:begzar/core/services/firebase_platform.dart';
 import 'package:begzar/modules/notifications/application/services/firebase_service.dart';
@@ -62,6 +64,13 @@ Future<void> runBegzar({List<Override> overrides = const []}) async {
   await initializeDateFormatting();
 
   await SecurityGate.enforce();
+
+  // On Linux the engine runs inside the app, so a launch finds none running.
+  // A desktop proxy a crashed run left pointed at it is put back now, before
+  // anything else has to go through it.
+  if (!kIsWeb && Platform.isLinux) {
+    unawaited(SystemProxyService.instance.clearProxy());
+  }
 
   if (isFirebaseSupported) {
     await Firebase.initializeApp(

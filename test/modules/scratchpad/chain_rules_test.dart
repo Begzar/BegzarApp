@@ -149,7 +149,9 @@ void main() {
       );
       addTearDown(container.dispose);
       final notifier = container.read(scratchpadProvider.notifier);
-      final third = notifier.addChain();
+      final third = notifier.startChain();
+      notifier.addHop(third, SourceKind.warp);
+      expect(notifier.confirmChain(third), isTrue);
       final before = container.read(scratchpadProvider).chains;
       notifier.reorderChains(2, 0);
       final after = container.read(scratchpadProvider).chains;
@@ -170,7 +172,10 @@ void main() {
       final first = open();
       await first.read(scratchpadProvider.notifier).ensureLoaded();
       first.read(scratchpadProvider.notifier).setEnabled(true);
-      final id = first.read(scratchpadProvider.notifier).addChain();
+      final notifier = first.read(scratchpadProvider.notifier);
+      final id = notifier.startChain();
+      notifier.addHop(id, SourceKind.warp);
+      notifier.confirmChain(id);
       await Future<void>.delayed(
         ScratchpadNotifier.saveDelay + const Duration(milliseconds: 50),
       );
@@ -180,6 +185,96 @@ void main() {
       final profile = second.read(scratchpadProvider);
       expect(profile.enabled, isTrue);
       expect(profile.chains.last.id, id);
+    });
+
+    group('a new chain', () {
+      ProviderContainer open([MemoryKeyedStorage? storage]) {
+        final c = ProviderContainer(
+          overrides: [
+            flutterSecureStorageProvider.overrideWithValue(
+              storage ?? MemoryKeyedStorage(),
+            ),
+          ],
+        );
+        addTearDown(c.dispose);
+        return c;
+      }
+
+      test('should stay out of the list until it is confirmed', () {
+        final container = open();
+        final notifier = container.read(scratchpadProvider.notifier);
+        final before = container.read(scratchpadProvider).chains;
+        final id = notifier.startChain();
+        notifier.addHop(id, SourceKind.warp);
+        notifier.renameChain(id, 'Mine');
+
+        expect(container.read(scratchpadProvider).chains, before);
+        expect(notifier.chain(id)?.name, 'Mine');
+        expect(notifier.chain(id)?.hops.single.kind, SourceKind.warp);
+
+        expect(notifier.confirmChain(id), isTrue);
+        final chains = container.read(scratchpadProvider).chains;
+        expect(chains.length, before.length + 1);
+        expect(chains.last.id, id);
+        expect(chains.last.name, 'Mine');
+        expect(container.read(scratchpadProvider).draft, isNull);
+      });
+
+      test('should not be confirmed while it has no hop', () {
+        final container = open();
+        final notifier = container.read(scratchpadProvider.notifier);
+        final before = container.read(scratchpadProvider).chains;
+        final id = notifier.startChain();
+
+        expect(notifier.confirmChain(id), isFalse);
+        expect(container.read(scratchpadProvider).chains, before);
+        expect(notifier.isDraft(id), isTrue);
+      });
+
+      test('should leave nothing behind when it is discarded', () async {
+        final storage = MemoryKeyedStorage();
+        final first = open(storage);
+        final notifier = first.read(scratchpadProvider.notifier);
+        await notifier.ensureLoaded();
+        final before = first.read(scratchpadProvider).chains.length;
+        final id = notifier.startChain();
+        notifier.addHop(id, SourceKind.warp);
+        notifier.discardChain(id);
+
+        expect(first.read(scratchpadProvider).draft, isNull);
+        expect(notifier.chain(id), isNull);
+        expect(first.read(scratchpadProvider).chains.length, before);
+        await Future<void>.delayed(
+          ScratchpadNotifier.saveDelay + const Duration(milliseconds: 50),
+        );
+
+        final second = open(storage);
+        await second.read(scratchpadProvider.notifier).ensureLoaded();
+        expect(
+          second.read(scratchpadProvider).chains.map((c) => c.id),
+          isNot(contains(id)),
+        );
+      });
+
+      test('should not be stored before it is confirmed', () async {
+        final storage = MemoryKeyedStorage();
+        final first = open(storage);
+        final notifier = first.read(scratchpadProvider.notifier);
+        await notifier.ensureLoaded();
+        // Something stored, so a restart reads the profile back.
+        notifier.setEnabled(false);
+        final id = notifier.startChain();
+        notifier.addHop(id, SourceKind.warp);
+        await Future<void>.delayed(
+          ScratchpadNotifier.saveDelay + const Duration(milliseconds: 50),
+        );
+
+        final second = open(storage);
+        await second.read(scratchpadProvider.notifier).ensureLoaded();
+        final profile = second.read(scratchpadProvider);
+        expect(profile.draft, isNull);
+        expect(profile.chains.map((c) => c.id), isNot(contains(id)));
+      });
     });
 
     test('should give a removed chain back in its place', () {

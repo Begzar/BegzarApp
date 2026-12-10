@@ -55,6 +55,10 @@ class HomeSettingsLine extends ConsumerWidget {
   /// settings screen does; everywhere else the tunnel is the platform's VPN.
   String _mode(AppLocalizations l10n, ProxyExposure exposure) {
     return switch (exposure.mode) {
+      // Linux has no tunnel: without a desktop proxy to set, it is a local
+      // proxy either way.
+      ExposureMode.tunnel when !exposure.tunnelSupported =>
+        l10n.connectionModeProxyOnly,
       ExposureMode.tunnel when exposure.systemProxySupported =>
         l10n.connectionModeTunnel,
       ExposureMode.tunnel => l10n.homeModeVpn,

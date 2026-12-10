@@ -55,6 +55,7 @@ void main() {
 
       expect(preferences.adsBlock, isFalse);
       expect(preferences.appExclude, isFalse);
+      expect(preferences.killSwitch, isFalse);
       expect(preferences.dns, DnsServer.fallback);
       expect(preferences.exposure.proxyOnly, isFalse);
       expect(preferences.exposure.systemProxy, isFalse);
@@ -76,6 +77,15 @@ void main() {
       expect(preferences.dnsServer, '1.1.1.1');
       expect(preferences.exposure.proxyOnly, isTrue);
       expect(preferences.exposure.sharesWithLan, isTrue);
+    });
+
+    test('should read back the kill switch a previous launch wrote', () async {
+      final store = MemoryKeyedStorage();
+      await _repository(store).writeKillSwitch(true);
+
+      final preferences = await _repository(store).readPreferences();
+
+      expect(preferences.killSwitch, isTrue);
     });
 
     // Builds before the check on the way in accepted anything non-empty, so

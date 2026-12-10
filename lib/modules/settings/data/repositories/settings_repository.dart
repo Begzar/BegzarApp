@@ -34,12 +34,14 @@ class SettingsRepository {
   SettingsRepository({
     required SettingsStorage storage,
     required bool systemProxySupported,
+    bool tunnelSupported = true,
     InstalledAppsDataSource installedApps = const InstalledAppsDataSource(),
     RunningProgramsDataSource runningPrograms =
         const RunningProgramsDataSource(),
     Future<String> Function() ownPackage = _platformPackageName,
   }) : _storage = storage,
        _systemProxySupported = systemProxySupported,
+       _tunnelSupported = tunnelSupported,
        _installedApps = installedApps,
        _runningPrograms = runningPrograms,
        _ownPackage = ownPackage;
@@ -54,6 +56,9 @@ class SettingsRepository {
   /// can be handed up already reconciled.
   final bool _systemProxySupported;
 
+  /// Whether this platform has a tunnel of its own; Linux has none.
+  final bool _tunnelSupported;
+
   /// What was stored, reconciled. Falls back to the platform's defaults when
   /// storage cannot be read.
   Future<SettingsPreferences> readPreferences() async {
@@ -61,6 +66,7 @@ class SettingsRepository {
       return SettingsPreferences(
         adsBlock: await _storage.readAdsBlock() ?? false,
         appExclude: await _storage.readAppExclude() ?? false,
+        killSwitch: await _storage.readKillSwitch() ?? false,
         // A stored value that is not an address predates the check on the
         // way in; the fallback is a resolver that answers, which is better
         // than handing the engine something that never will.
@@ -76,11 +82,13 @@ class SettingsRepository {
           systemProxy: await _storage.readSystemProxy(),
           bypassLan: await _storage.readBypassLan(),
           systemProxySupported: _systemProxySupported,
+          tunnelSupported: _tunnelSupported,
         ),
       );
     } catch (_) {
       return SettingsPreferences.initial(
         systemProxySupported: _systemProxySupported,
+        tunnelSupported: _tunnelSupported,
       );
     }
   }
@@ -90,6 +98,9 @@ class SettingsRepository {
 
   Future<void> writeAppExclude(bool enabled) =>
       _ignoreFailure(() => _storage.writeAppExclude(enabled));
+
+  Future<void> writeKillSwitch(bool enabled) =>
+      _ignoreFailure(() => _storage.writeKillSwitch(enabled));
 
   Future<void> writeDnsServer(DnsServer dns) =>
       _ignoreFailure(() => _storage.writeDnsServer(dns.address));

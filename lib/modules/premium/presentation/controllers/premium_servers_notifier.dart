@@ -85,6 +85,7 @@ class PremiumServersNotifier extends Notifier<PremiumServersState> {
         // setActiveConfig(null) clears the connecting config too.
         case ConnectionStatus.ready:
         case ConnectionStatus.error:
+        case ConnectionStatus.blocked:
           setActiveConfig(null);
         case ConnectionStatus.disconnecting:
           setConnectingConfig(null);

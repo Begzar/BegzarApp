@@ -14,6 +14,7 @@ Map<String, Object?> _encode(
   TrafficPlan traffic = const TrafficPlan(),
   bool forwardTunnelDns = true,
   CustomRoutingRules routing = CustomRoutingRules.empty,
+  int? httpPort,
 }) =>
     jsonDecode(
           chainEnginePayload(
@@ -25,6 +26,7 @@ Map<String, Object?> _encode(
             dnsServer: '1.1.1.1',
             forwardTunnelDns: forwardTunnelDns,
             customRouting: routing,
+            httpPort: httpPort,
           ),
         )
         as Map<String, Object?>;
@@ -139,5 +141,11 @@ void main() {
     expect(json['routing'], {
       'direct_domains': ['example.ir'],
     });
+  });
+
+  test('an HTTP port only when a desktop asks for its system proxy', () {
+    final hops = [const ServerHop(free, server)];
+    expect(_encode(hops).containsKey('http_port'), isFalse);
+    expect(_encode(hops, httpPort: 2081)['http_port'], 2081);
   });
 }

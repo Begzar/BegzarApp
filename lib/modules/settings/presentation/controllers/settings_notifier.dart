@@ -14,6 +14,7 @@ const _connectionModeSetting = 'connection_mode';
 const _proxyOnlySetting = 'proxy_only';
 const _bypassLanSetting = 'bypass_lan';
 const _appExcludeSetting = 'app_exclude';
+const _killSwitchSetting = 'kill_switch';
 const _dnsSetting = 'dns';
 const _dnsSecondarySetting = 'dns_secondary';
 const _switchedOn = 'on';
@@ -34,6 +35,7 @@ class SettingsNotifier extends Notifier<SettingsPreferences> {
     _loadFuture = _loadSettings();
     return SettingsPreferences.initial(
       systemProxySupported: supportsSystemProxy,
+      tunnelSupported: supportsTunnel,
     );
   }
 
@@ -68,6 +70,12 @@ class SettingsNotifier extends Notifier<SettingsPreferences> {
     await _touch();
     state = await _service.changeAppExclude(state, enabled: enabled);
     _recordSwitch(_appExcludeSetting, enabled);
+  }
+
+  Future<void> setKillSwitch(bool enabled) async {
+    await _touch();
+    state = await _service.changeKillSwitch(state, enabled: enabled);
+    _recordSwitch(_killSwitchSetting, enabled);
   }
 
   /// Saves the primary resolver and the optional secondary, and returns the

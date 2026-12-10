@@ -161,11 +161,7 @@ class _PremiumAccountPanelState extends ConsumerState<PremiumAccountPanel> {
           email: email,
           statusLabel: l10n.translateUserStatus(widget.state.userStatus),
           isBusy: busy,
-          body: _EntitledFigure(
-            daysLeft: _daysLeft(),
-            expiry: _formattedExpiry(l10n.localeName),
-            expiringSoonDays: _expiringSoonDays,
-          ),
+          stub: _entitledStub(l10n),
         );
       case PremiumConnectValidation.notSubscribed:
         return PremiumPassCard(
@@ -215,6 +211,28 @@ class _PremiumAccountPanelState extends ConsumerState<PremiumAccountPanel> {
     }
   }
 
+  /// The live pass's stub: the days left, in the renew colour once they run
+  /// short, and the date they run out on.
+  List<PremiumPassStat> _entitledStub(AppLocalizations l10n) {
+    final palette = PremiumPalette.of(context);
+    final days = _daysLeft();
+    final expiringSoon = days != null && days <= _expiringSoonDays;
+    return [
+      PremiumPassStat(
+        label: l10n.remaining,
+        value: days == null
+            ? l10n.unknown
+            : NumberFormat.decimalPattern(l10n.localeName).format(days),
+        colour: expiringSoon ? palette.offerRenew : palette.accent,
+        figure: true,
+      ),
+      PremiumPassStat(
+        label: l10n.expires,
+        value: _formattedExpiry(l10n.localeName),
+      ),
+    ];
+  }
+
   /// In the colour the tab sells in, not the account's: a lapsed pass is
   /// red, and renewing is not a destructive act.
   Widget? _purchaseButton(
@@ -259,91 +277,6 @@ class _PremiumAccountPanelState extends ConsumerState<PremiumAccountPanel> {
     final date = _expiresAt();
     if (date == null) return widget.state.expireDate ?? '-';
     return LocalizedDate.day(date.toLocal(), localeName);
-  }
-}
-
-/// The entitled pass's reading: the days left large, and the date they run
-/// out on beside them.
-class _EntitledFigure extends StatelessWidget {
-  const _EntitledFigure({
-    required this.daysLeft,
-    required this.expiry,
-    required this.expiringSoonDays,
-  });
-
-  final int? daysLeft;
-  final String expiry;
-  final int expiringSoonDays;
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = PremiumPalette.of(context);
-    final l10n = context.l10n;
-    final days = daysLeft;
-    final expiringSoon = days != null && days <= expiringSoonDays;
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.end,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                days == null
-                    ? l10n.unknown
-                    : NumberFormat.decimalPattern(l10n.localeName).format(days),
-                maxLines: 1,
-                style: TextStyle(
-                  fontFamily: displayFamilyOf(context),
-                  fontSize: AppLayout.premiumPassFigure.sp,
-                  fontWeight: FontWeight.w600,
-                  height: AppLayout.premiumPassFigureLineHeight,
-                  letterSpacing: AppLayout.premiumPassFigureTracking,
-                  color: expiringSoon ? palette.offerRenew : palette.accent,
-                ),
-              ),
-              SizedBox(height: AppLayout.premiumPassCaptionGap.h),
-              Text(
-                l10n.remaining,
-                style: TextStyle(
-                  fontSize: AppLayout.premiumPassCaption.sp,
-                  fontWeight: FontWeight.w500,
-                  color: PremiumPassCaption.of(
-                    context,
-                  ).withValues(alpha: PremiumPalette.passCaptionAlpha),
-                ),
-              ),
-            ],
-          ),
-        ),
-        SizedBox(width: AppLayout.premiumAccountGap.w),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              l10n.expires,
-              style: TextStyle(
-                fontSize: AppLayout.premiumPassCaption.sp,
-                color: PremiumPassCaption.of(
-                  context,
-                ).withValues(alpha: PremiumPalette.passDateCaptionAlpha),
-              ),
-            ),
-            SizedBox(height: AppLayout.premiumPassDateGap.h),
-            Text(
-              expiry,
-              style: TextStyle(
-                fontFamily: monoFamilyOf(context),
-                fontSize: AppLayout.premiumPassDate.sp,
-                fontWeight: FontWeight.w500,
-                color: palette.inkText,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
   }
 }
 

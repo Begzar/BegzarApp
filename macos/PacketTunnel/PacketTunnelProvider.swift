@@ -3,7 +3,10 @@ import Tun2SocksKit
 
 /// macOS Packet Tunnel: Tun2SocksKit → local SOCKS; engine via `libbegzar_engine`
 class PacketTunnelProvider: NEPacketTunnelProvider {
-    private static let appGroupId = "group.cloud.begzar.begzarvpnG"
+    /// The team-prefixed group from Info.plist (BegzarAppGroup). The tunnel is a
+    /// system extension running as root, so its container is root's.
+    private static let appGroupId =
+        Bundle.main.object(forInfoDictionaryKey: "BegzarAppGroup") as? String ?? ""
 
     private struct TunnelDefaults {
         static let port: Int32 = 2080
@@ -127,6 +130,24 @@ class PacketTunnelProvider: NEPacketTunnelProvider {
 
         case "PURGE_LOGS":
             BegzarEngineBridge.purgeLogs()
+            completionHandler?(nil)
+
+        case "READ_ENGINE_LOG":
+            // Every line in the reply is already redacted. With a wait, the
+            // engine holds the read until a line arrives, so it runs off this
+            // queue: the messages behind it, a launch or a shutdown among
+            // them, are not held up.
+            let after = Int64(dict["after"] ?? "") ?? 0
+            let limit = Int32(dict["limit"] ?? "") ?? 0
+            let wait = Int32(dict["wait"] ?? "") ?? 0
+            DispatchQueue.global(qos: .utility).async {
+                let reply = BegzarEngineBridge.readEngineLog(
+                    after: after, limit: limit, waitMs: wait)
+                completionHandler?(reply?.data(using: .utf8))
+            }
+
+        case "CLEAR_ENGINE_LOG":
+            BegzarEngineBridge.clearEngineLog()
             completionHandler?(nil)
 
         case "GET_REVISION":

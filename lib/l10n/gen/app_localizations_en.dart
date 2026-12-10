@@ -320,6 +320,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String connectionModeSystemProxyHintDesktop(int port) {
+    return 'Apps that follow the desktop\'s proxy settings use 127.0.0.1:$port';
+  }
+
+  @override
   String get connectionModeProxyOnly => 'Proxy only';
 
   @override
@@ -963,6 +968,46 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tunnelStalledSwitch => 'Switch server';
 
   @override
+  String get conn_blocked => 'Traffic blocked';
+
+  @override
+  String get connSub_blocked => 'Connection lost. Tap to reconnect';
+
+  @override
+  String get connSub_blockedDesktop => 'Connection lost. Click to reconnect';
+
+  @override
+  String get killSwitchTitle => 'Kill switch';
+
+  @override
+  String get killSwitchSubtitle =>
+      'If the connection drops, block the internet until you reconnect or disconnect';
+
+  @override
+  String get killSwitchSubtitleProxy =>
+      'If the connection drops, keep apps that use Begzar\'s proxy blocked until you reconnect or disconnect. Apps that ignore the proxy are not covered';
+
+  @override
+  String get killSwitchSystemTitle => 'Block when Begzar is closed';
+
+  @override
+  String get killSwitchSystemSubtitle =>
+      'Turn on Always-on VPN and Block connections without VPN in Android\'s VPN settings';
+
+  @override
+  String get killSwitchHeldTitle => 'Connection lost, traffic blocked';
+
+  @override
+  String get killSwitchHeldBody =>
+      'The kill switch is blocking traffic. Open Begzar to reconnect';
+
+  @override
+  String get killSwitchBlockedHint => 'The kill switch is holding all traffic';
+
+  @override
+  String get killSwitchReconnect => 'Reconnect';
+
+  @override
   String get notifTunnelTitle => 'Begzar is Connected';
 
   @override
@@ -1490,13 +1535,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get settingsCategoryAdvanced => 'Advanced';
-
-  @override
   String get scratchpadTitle => 'Scratchpad';
 
   @override
-  String get scratchpadTileOff => 'Off · Build your own multi-hop connections';
+  String get scratchpadCardBody => 'Build your own multi-hop connections';
+
+  @override
+  String get scratchpadCardOff => 'Off';
+
+  @override
+  String get scratchpadCardManage => 'Manage chains';
+
+  @override
+  String get scratchpadCardEmpty => 'No chain yet';
 
   @override
   String get scratchpadUseTitle => 'Use Scratchpad';
@@ -1585,7 +1636,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String scratchpadTooManyTunnels(int max) {
-    return 'This device runs up to $max WARP or MASQUE hops in a chain';
+    return 'This device runs up to $max WARP, MASQUE or Psiphon hops in a chain';
   }
 
   @override
@@ -1620,6 +1671,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get scratchpadDeleteChain => 'Delete chain';
+
+  @override
+  String get scratchpadCreateChain => 'Create chain';
 
   @override
   String get scratchpadChainDeleted => 'Chain deleted';
@@ -1679,6 +1733,64 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sourceMasqueBlurb =>
       'Cloudflare WARP over HTTP/3 or HTTP/2. No server needed.';
+
+  @override
+  String get sourcePsiphonBlurb =>
+      'Psiphon\'s own network of servers, built to get past censorship. No server needed. It carries TCP only, so WARP, and MASQUE over HTTP/3, cannot come after it.';
+
+  @override
+  String get optionExitCountry => 'Exit country';
+
+  @override
+  String get countryAutomatic => 'Automatic';
+
+  @override
+  String countryName(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'at': 'Austria',
+      'au': 'Australia',
+      'be': 'Belgium',
+      'bg': 'Bulgaria',
+      'ca': 'Canada',
+      'ch': 'Switzerland',
+      'cz': 'Czechia',
+      'de': 'Germany',
+      'dk': 'Denmark',
+      'ee': 'Estonia',
+      'es': 'Spain',
+      'fi': 'Finland',
+      'fr': 'France',
+      'gb': 'United Kingdom',
+      'hu': 'Hungary',
+      'ie': 'Ireland',
+      'in': 'India',
+      'it': 'Italy',
+      'jp': 'Japan',
+      'lv': 'Latvia',
+      'nl': 'Netherlands',
+      'no': 'Norway',
+      'pl': 'Poland',
+      'ro': 'Romania',
+      'rs': 'Serbia',
+      'se': 'Sweden',
+      'sg': 'Singapore',
+      'sk': 'Slovakia',
+      'us': 'United States',
+      'other': '$code',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get scratchpadOnePsiphon => 'A chain can hold one Psiphon hop';
+
+  @override
+  String get scratchpadWarpInsidePsiphon =>
+      'WARP cannot come after Psiphon: Psiphon carries TCP only';
+
+  @override
+  String get scratchpadIssueUdpInsidePsiphon =>
+      'WARP, or MASQUE over HTTP/3, comes after Psiphon, which carries TCP only. Move it before Psiphon, or set MASQUE to HTTP/2.';
 
   @override
   String get optionServerPick => 'Server';

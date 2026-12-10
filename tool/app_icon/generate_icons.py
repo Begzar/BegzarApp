@@ -63,6 +63,8 @@ MACOS_SIZES = (16, 32, 64, 128, 256, 512, 1024)
 WEB_SIZES = (192, 512)
 FAVICON_SIZE = 16
 ICO_SIZES = (16, 24, 32, 48, 64, 72, 96, 128, 256)
+# Linux: the hicolor theme sizes the .deb and the Arch package install.
+LINUX_SIZES = (32, 48, 64, 128, 256, 512)
 
 # --- Native splash ---------------------------------------------------------
 # The launch window both platforms paint before Flutter draws a frame: the
@@ -516,6 +518,14 @@ def generate(repo: Path, preview: Path | None) -> None:
     mac_master.putalpha(squircle_mask(MASTER_SIZE, content))
     for size in MACOS_SIZES:
         save_png(mac_master.resize((size, size), Image.LANCZOS), macos_dir / f"app_icon_{size}.png")
+
+    # Linux: the macOS tile, squircle and margin included, which reads as an
+    # app icon on GNOME, Cinnamon, KDE and XFCE alike.
+    for size in LINUX_SIZES:
+        save_png(
+            mac_master.resize((size, size), Image.LANCZOS),
+            repo / f"linux/packaging/icons/hicolor/{size}x{size}/apps/begzar.png",
+        )
 
     # Web + favicon: full-bleed squares (maskable safe zone holds the bird).
     for size in WEB_SIZES:

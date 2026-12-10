@@ -220,120 +220,6 @@ final class PremiumPalette {
   ];
   static const _pageGlowLowAlpha = 0.07;
 
-  // --- The pass ---------------------------------------------------------------
-  //
-  // The pass is a card of its own colour on either page, so its artwork is
-  // fixed.
-
-  /// Pale blue, for the entitled pass's captions.
-  static const accentInk = Color(0xFFBFE0FF);
-
-  /// The light that passes over the entitled pass.
-  static const sheenLight = Color(0xFFD6ECFF);
-
-  /// The entitled pass: deep navy, lit from its top corner.
-  static const passEntitled = <Color>[
-    Color(0xFF123A6B),
-    Color(0xFF0B1F3D),
-    Color(0xFF07101F),
-  ];
-
-  /// A lapsed or disabled account's pass: the same card, in red.
-  static const passLapsed = <Color>[
-    Color(0xFF4A1A1C),
-    Color(0xFF241011),
-    Color(0xFF140A0B),
-  ];
-
-  static const passStops = <double>[0.0, 0.45, 1.0];
-
-  // On a light page the pass is drawn in the accent's own blue and the
-  // failed red rather than in navy and near-black. Those were by far the
-  // darkest things in the light theme: the card had kept a dark mode of its
-  // own on a page that had left it.
-
-  /// The entitled pass on a light page: the accent, lit from its top corner.
-  static const passEntitledDay = <Color>[
-    Color(0xFF3D8BEA),
-    Color(0xFF1563C7),
-    Color(0xFF0F4FA3),
-  ];
-
-  /// A lapsed or disabled account's pass on a light page.
-  static const passLapsedDay = <Color>[
-    Color(0xFFE0524F),
-    Color(0xFFBA1C1C),
-    Color(0xFF8F1616),
-  ];
-
-  /// The captions on a day pass. The night pass's pale blue sinks into the
-  /// accent's blue, so these are near-white.
-  static const passDayCaption = Color(0xFFF2F7FD);
-
-  /// What everything drawn on a day pass reads: the dark palette's roles,
-  /// with every ink set in white or the palest tint of its colour, so it
-  /// reads on the accent's blue and the failed red alike. The accent itself
-  /// is white, so the days left and a renew button stand out of the card
-  /// rather than into it.
-  static const passDayInk = AppPalette(
-    brightness: Brightness.dark,
-    page: Color(0xFF0A0D12),
-    surface: Color(0xFF11161D),
-    surfaceRaised: Color(0xFF171E27),
-    surfaceLive: Color(0xFF16233A),
-    line: Color(0x26FFFFFF),
-    lineStrong: Color(0x40FFFFFF),
-    text: Color(0xFFFFFFFF),
-    textSecondary: Color(0xE6FFFFFF),
-    muted: Color(0xCCFFFFFF),
-    faint: Color(0x99FFFFFF),
-    accent: Color(0xFFFFFFFF),
-    accentDeep: Color(0xFFE4EEFB),
-    onAccent: Color(0xFF0F4FA3),
-    premium: Color(0xFF228C46),
-    premiumInk: Color(0xFFB8F5E0),
-    connected: Color(0xFF2B7FF0),
-    connectedInk: Color(0xFF4DA8FF),
-    failed: Color(0xFFBA1C1C),
-    failedInk: Color(0xFFFFD4D4),
-    warning: Color(0xFFF5B83D),
-    warningInk: Color(0xFFFFD98A),
-    dialog: Color(0xFF171E27),
-    sheet: Color(0xFF11161D),
-    overlay: Color(0xFF0A0D12),
-    snack: Color(0xFF171E27),
-    onSnack: Color(0xFFEDF0F4),
-    snackFailure: Color(0xFF2A1719),
-    errorToast: Color(0xFF241417),
-    noticeToast: Color(0xFF231E12),
-    planPremiumRim: Color(0x73FFFFFF),
-    planBasicRim: Color(0x40FFFFFF),
-    planBasicInk: Color(0xCCFFFFFF),
-    veil: Color(0xFFFFFFFF),
-    shadow: Color(0xFF000000),
-    schemePrimary: Color(0xFF1B1A20),
-    schemeSecondary: Color(0xFF2F2E35),
-    pageIdle: [Color(0xFF0D131C), Color(0xFF0A0D12), Color(0xFF080A0E)],
-    pageBusy: [Color(0xFF19150C), Color(0xFF0B0D11), Color(0xFF090A0D)],
-    pageActive: [Color(0xFF0B1A2E), Color(0xFF0A0D12), Color(0xFF080A0E)],
-    pageAlert: [Color(0xFF1B0F12), Color(0xFF0B0C10), Color(0xFF090A0D)],
-  );
-
-  /// Whether this palette is a light page's, which the pass is drawn
-  /// brighter on.
-  bool get onLightPage => _core.brightness == Brightness.light;
-
-  /// The open pass's rings: barely there.
-  static const passRingQuiet = Color(0x0FD6E2F0);
-
-  static const passRimAlpha = 0.32;
-
-  /// The four rings in the pass's corner, outermost first.
-  static const passRingAlphas = <double>[0.18, 0.24, 0.30, 0.38];
-  static const passSheenAlpha = 0.16;
-  static const passLabelAlpha = 0.75;
-  static const passCaptionAlpha = 0.70;
-  static const passDateCaptionAlpha = 0.60;
   static const chipFillAlpha = 0.10;
   static const chipRimAlpha = 0.22;
   static const pressAlpha = 0.10;
@@ -343,11 +229,6 @@ final class PremiumPalette {
   static const emblemInnerAlpha = 0.45;
   static const dangerRestAlpha = 0.85;
   static const dangerPressAlpha = 0.08;
-
-  /// The light crosses the entitled pass in [sheenSweep], once every
-  /// [sheenCycle].
-  static const sheenSweep = Duration(milliseconds: 2400);
-  static const sheenCycle = Duration(milliseconds: 6000);
 
   // --- Motion --------------------------------------------------------------
 

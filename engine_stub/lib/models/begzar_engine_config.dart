@@ -15,6 +15,7 @@ class BegzarEngineConfig {
   // a key changes on both sides or on neither.
   static const _excludedPackagesArgument = 'excludedPackages';
   static const _allowedPackagesArgument = 'allowedPackages';
+  static const _killSwitchArgument = 'killSwitch';
 
   final EngineNames engine;
   final String dir;
@@ -26,6 +27,12 @@ class BegzarEngineConfig {
   late final int? _tunnelDescriptorId;
   final List<String> excludedPackages;
   final List<String> allowedPackages;
+
+  /// Whether traffic is held when this tunnel drops rather than let out
+  /// directly. Android keeps its interface open behind the engine; Apple asks
+  /// the system to (`includeAllNetworks`). It does nothing in relay mode,
+  /// which has no tunnel of the plugin's to hold.
+  final bool killSwitch;
 
   /// Whether the engine binds its outbound connections to the interface that
   /// carries the system's default route, so they stay out of a tunnel in front
@@ -41,6 +48,7 @@ class BegzarEngineConfig {
     this.tunnelPort = 2080,
     this.excludedPackages = const [],
     this.allowedPackages = const [],
+    this.killSwitch = false,
     this.bindPhysicalInterface = false,
   })  : _shieldMode = false,
         _tunnelDescriptorId = null {
@@ -58,6 +66,7 @@ class BegzarEngineConfig {
     this.tunnelPort = 2080,
     this.excludedPackages = const [],
     this.allowedPackages = const [],
+    this.killSwitch = false,
   })  : _shieldMode = true,
         bindPhysicalInterface = false;
 
@@ -71,6 +80,7 @@ class BegzarEngineConfig {
     this.tunnelPort = 2080,
     this.excludedPackages = const [],
     this.allowedPackages = const [],
+    this.killSwitch = false,
   })  : _shieldMode = false,
         _tunnelDescriptorId = null,
         bindPhysicalInterface = false {
@@ -89,6 +99,7 @@ class BegzarEngineConfig {
     this.tunnelPort = 2080,
     this.excludedPackages = const [],
     this.allowedPackages = const [],
+    this.killSwitch = false,
   })  : _shieldMode = true,
         bindPhysicalInterface = false;
 
@@ -96,13 +107,15 @@ class BegzarEngineConfig {
   bool get vpnMode => _shieldMode;
   set parcelFileId(int id) => _tunnelDescriptorId = id;
 
-  /// Returns both app lists as the arguments of the native `startVPN` call.
+  /// Returns both app lists, and the kill switch, as the arguments of the
+  /// native `startVPN` call.
   ///
   /// They travel with every start, empty included, so the native side keeps no
   /// list between connects and an old one can never outlive a setting turned
   /// off.
-  Map<String, List<String>> get vpnStartArguments => {
+  Map<String, Object> get vpnStartArguments => {
         _excludedPackagesArgument: excludedPackages,
         _allowedPackagesArgument: allowedPackages,
+        _killSwitchArgument: killSwitch,
       };
 }

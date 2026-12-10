@@ -114,8 +114,13 @@ class ConnectionInfoWidget extends ConsumerWidget {
     final pingAsync = ref.watch(pingProvider);
     final premium = ref.watch(premiumProvider);
     final servers = ref.watch(premiumServersProvider);
-    final visible = connectionState.status == ConnectionStatus.connected;
-    final stalled = visible && ref.watch(tunnelLivenessProvider).isDead;
+    // A kill-switch hold keeps the card up: it is where the two ways out of
+    // it are, and it reads as the tunnel that stopped, as a stall does.
+    final blocked = connectionState.isBlocked;
+    final visible =
+        connectionState.status == ConnectionStatus.connected || blocked;
+    final stalled =
+        blocked || (visible && ref.watch(tunnelLivenessProvider).isDead);
     final serverFlagCode = homeSurfaceChoice(premium, servers)?.flagCode;
     // A stalled tunnel's card asks for something to be done, so it wears the
     // warning tint rather than the one it shares with the server row.
@@ -168,7 +173,12 @@ class ConnectionInfoWidget extends ConsumerWidget {
                         alignment: AlignmentDirectional.centerStart,
                         children: <Widget>[...previous, ?current],
                       ),
-                      child: stalled
+                      child: blocked
+                          ? KeyedSubtree(
+                              key: const ValueKey('blocked'),
+                              child: _buildBlockedState(context, ref),
+                            )
+                          : stalled
                           ? KeyedSubtree(
                               key: const ValueKey('stalled'),
                               child: _buildStalledState(context, ref),
@@ -234,10 +244,57 @@ class ConnectionInfoWidget extends ConsumerWidget {
     );
   }
 
+  /// Connects again from a kill-switch hold, explaining a refusal the way a
+  /// tap on the dial does.
+  Future<void> _reconnect(BuildContext context, WidgetRef ref) async {
+    final outcome = await ref.read(mainScreenProvider).toggleConnection();
+    if (!context.mounted || !outcome.needsExplaining) return;
+    await showConnectTapExplanation(
+      context,
+      ref,
+      outcome,
+      status: ConnectionStatus.ready,
+    );
+  }
+
   /// A tunnel that is up but carries no traffic, laid out on the exit
   /// reading's own lines: the warning where the address was, and the two
   /// ways out where the ping was.
   Widget _buildStalledState(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return _buildWarningState(
+      context,
+      ref,
+      title: l10n.tunnelStalledTitle,
+      hint: l10n.tunnelStalledHint,
+      actionLabel: l10n.tunnelStalledSwitch,
+      onAction: () => _switchServer(context, ref),
+    );
+  }
+
+  /// A tunnel that dropped while the kill switch holds traffic, laid out as a
+  /// stall is: it is the same news, a tunnel carrying nothing, with the same
+  /// two ways out. Reconnect is the dial's own connect.
+  Widget _buildBlockedState(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    return _buildWarningState(
+      context,
+      ref,
+      title: l10n.killSwitchHeldTitle,
+      hint: l10n.killSwitchBlockedHint,
+      actionLabel: l10n.killSwitchReconnect,
+      onAction: () => _reconnect(context, ref),
+    );
+  }
+
+  Widget _buildWarningState(
+    BuildContext context,
+    WidgetRef ref, {
+    required String title,
+    required String hint,
+    required String actionLabel,
+    required VoidCallback onAction,
+  }) {
     final palette = MainPalette.of(context);
     final l10n = context.l10n;
 
@@ -256,7 +313,7 @@ class ConnectionInfoWidget extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    l10n.tunnelStalledTitle,
+                    title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -268,7 +325,7 @@ class ConnectionInfoWidget extends ConsumerWidget {
                   ),
                   SizedBox(height: _IpMetrics.countryGap),
                   Text(
-                    l10n.tunnelStalledHint,
+                    hint,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
@@ -290,9 +347,9 @@ class ConnectionInfoWidget extends ConsumerWidget {
           children: [
             Expanded(
               child: _StallAction(
-                label: l10n.tunnelStalledSwitch,
+                label: actionLabel,
                 accent: palette.stalled,
-                onTap: () => _switchServer(context, ref),
+                onTap: onAction,
               ),
             ),
             SizedBox(width: AppLayout.mainStallActionGap.w),

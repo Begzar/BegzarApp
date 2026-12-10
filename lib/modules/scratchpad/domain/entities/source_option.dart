@@ -22,6 +22,7 @@ enum OptionKey {
   sni,
   obfuscate,
   mtu,
+  exitCountry,
 }
 
 /// Every value a choice can take.
@@ -138,6 +139,24 @@ final class ServerLocation {
 
   @override
   int get hashCode => id.hashCode;
+}
+
+/// A country, by its two-letter code, lowercased, out of [codes]. Unset
+/// leaves the pick to the source: Psiphon's exit, which it chooses from the
+/// servers it reaches best.
+final class CountryOption extends SourceOption {
+  const CountryOption(
+    super.key, {
+    required this.codes,
+    this.inSummary = false,
+    super.visibleWhen,
+  });
+
+  final List<String> codes;
+  final bool inSummary;
+
+  @override
+  Object? get defaultValue => null;
 }
 
 /// A whole number in [min]..[max]. With no [defaultNumber] it is left unset

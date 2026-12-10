@@ -16,6 +16,7 @@ repo:
 | macOS | `AppIcon.appiconset/app_icon_*.png` (Apple-grid squircle baked in) |
 | Web | `web/favicon.png`, `web/icons/Icon-*.png` |
 | Windows | `windows/runner/resources/app_icon.ico` (also used by the tray) |
+| Linux | `linux/packaging/icons/hicolor/*/apps/begzar.png` (the macOS tile; installed by the .deb and the Arch package) |
 | In-app mark | `assets/images/bird_mark.png`, `assets/images/bird_accent.png` |
 | Google Play | `store/play_icon_512.png`, `store/feature_graphic_1024x500.png` |
 | Android TV | `drawable-xhdpi/tv_banner.png`, `drawable-xxhdpi/tv_banner.png` (the launcher banner, on the dark field) |

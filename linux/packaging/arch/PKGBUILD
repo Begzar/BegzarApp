@@ -1,0 +1,17 @@
+# The Arch package of a built Begzar bundle. scripts/package_linux_arch.sh
+# fills in the version and stages the files under $startdir/stage before
+# makepkg runs: nothing is downloaded or compiled here.
+pkgname=begzar
+pkgver=@VERSION@
+pkgrel=@BUILD@
+pkgdesc='Begzar VPN client'
+arch=('x86_64')
+url='https://begzar.xyz'
+license=('custom')
+depends=('gtk3' 'libsecret' 'gcc-libs' 'glibc')
+optdepends=('gnome-keyring: keeps the session in a Secret Service (any provider will do)')
+options=('!strip' '!debug')
+
+package() {
+  cp -a "$startdir/stage/." "$pkgdir/"
+}

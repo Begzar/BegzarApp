@@ -551,35 +551,17 @@ abstract final class AppLayout {
   // Pass
   static const premiumPassRadius = gap24;
   static const premiumPassPad = gap20;
-  static const premiumPassMinHeight = 206.0;
-  static const premiumPassRings = 220.0;
-  static const premiumPassRingsInset = 60.0;
   static const premiumPassLabel = 10.5;
 
   /// Tracking for the pass's corner label, in logical pixels; Latin script
   /// only, see `PremiumPassCard`.
   static const premiumPassLabelTracking = 1.89;
-  static const premiumPassUserTopGap = gap18;
   static const premiumPassUser = text2xl;
-  static const premiumPassUserGlyph = gap16;
-  static const premiumPassUserGap = gap8;
   static const premiumPassUserEmailMaxChars = 28;
-  static const premiumPassBottomTopGap = gap20;
 
-  /// The days left on an entitled pass: the one figure the tab is about.
-  static const premiumPassFigure = 44.0;
-  static const premiumPassFigureTracking = -0.88;
-  static const premiumPassFigureLineHeight = 0.9;
-  static const premiumPassCaptionGap = gap8;
   static const premiumPassCaption = textBase;
-  static const premiumPassDateGap = gap3;
   static const premiumPassDate = textXl;
-  static const premiumPassChipPadStart = gap8;
-  static const premiumPassChipPadEnd = 9.0;
-  static const premiumPassChipPadV = gap4;
   static const premiumPassChipLabel = textBase;
-  static const premiumPassDot = gap6;
-  static const premiumPassDotGap = gap6;
   static const premiumPassTitle = 21.0;
   static const premiumPassTitleTopGap = gap16;
   static const premiumPassTitleGap = gap4;

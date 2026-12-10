@@ -74,6 +74,17 @@ set_target_properties(${BINARY_NAME}
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# A plugin library would otherwise keep the build tree's flutter/ephemeral as
+# its RUNPATH: the bundle copies it in rather than relinking it, so every
+# release would carry the path of the checkout it was built in. It sits beside
+# libflutter_linux_gtk.so in the bundle, so $ORIGIN is all it needs.
+foreach(plugin ${FLUTTER_PLUGIN_LIST})
+  set_target_properties(${plugin}_plugin PROPERTIES
+    BUILD_WITH_INSTALL_RPATH TRUE
+    INSTALL_RPATH "$ORIGIN"
+  )
+endforeach(plugin)
+
 
 # === Installation ===
 # By default, "installing" just makes a relocatable bundle in the build

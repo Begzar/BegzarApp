@@ -65,17 +65,22 @@ class ChainEditorScreen extends ConsumerWidget {
     Navigator.of(context).pop();
   }
 
+  /// Adds the chain being created to the list and goes back to it.
+  void _confirm(BuildContext context, WidgetRef ref) {
+    if (ref.read(scratchpadProvider.notifier).confirmChain(chainId)) {
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final palette = SettingsPalette.of(context);
+    final isDraft = ref.watch(
+      scratchpadProvider.select((p) => p.draft?.id == chainId),
+    );
     final chain = ref.watch(
-      scratchpadProvider.select((p) {
-        for (final c in p.chains) {
-          if (c.id == chainId) return c;
-        }
-        return null;
-      }),
+      scratchpadProvider.select((p) => p.chainById(chainId)),
     );
     // Deleted from under the page; it is on its way out.
     if (chain == null) return Scaffold(backgroundColor: palette.pageInk);
@@ -104,15 +109,33 @@ class ChainEditorScreen extends ConsumerWidget {
                       size: AppLayout.gap20.sp,
                     ),
                   ),
-                  IconButton(
-                    tooltip: l10n.scratchpadDeleteChain,
-                    onPressed: () => _delete(context, ref),
-                    icon: Icon(
-                      Iconsax.trash_copy,
-                      color: palette.textPrimary,
-                      size: AppLayout.gap20.sp,
+                  // A chain being created is not in the list yet, so there is
+                  // nothing to delete: back drops it, and the tick adds it,
+                  // once it has a hop to run.
+                  if (isDraft)
+                    IconButton(
+                      tooltip: l10n.scratchpadCreateChain,
+                      onPressed: hops.isEmpty
+                          ? null
+                          : () => _confirm(context, ref),
+                      icon: Icon(
+                        Iconsax.tick_circle_copy,
+                        color: hops.isEmpty
+                            ? palette.textSecondary
+                            : palette.textPrimary,
+                        size: AppLayout.gap20.sp,
+                      ),
+                    )
+                  else
+                    IconButton(
+                      tooltip: l10n.scratchpadDeleteChain,
+                      onPressed: () => _delete(context, ref),
+                      icon: Icon(
+                        Iconsax.trash_copy,
+                        color: palette.textPrimary,
+                        size: AppLayout.gap20.sp,
+                      ),
                     ),
-                  ),
                 ],
               ),
               Expanded(

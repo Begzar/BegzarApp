@@ -3,7 +3,7 @@ import 'package:begzar/modules/scratchpad/domain/entities/source_option.dart';
 /// The engine core that carries a hop. A hop is configuration; the core is
 /// what runs it. A new protocol family (Outline, say) is a new core here and a
 /// new [SourceKind] below, and nothing else in the domain changes.
-enum EngineCore { xray, warp, masque }
+enum EngineCore { xray, warp, masque, psiphon }
 
 /// Where a hop's servers come from.
 enum SourceOrigin {
@@ -63,6 +63,13 @@ const _endpoint = TextOption(
   required: true,
   visibleWhen: _manualOnly,
 );
+
+/// The exits Psiphon's network offers, as it publishes them.
+const psiphonExitCountries = [
+  'at', 'au', 'be', 'bg', 'ca', 'ch', 'cz', 'de', 'dk', 'ee', //
+  'es', 'fi', 'fr', 'gb', 'hu', 'ie', 'in', 'it', 'jp', 'lv', //
+  'nl', 'no', 'pl', 'ro', 'rs', 'se', 'sg', 'sk', 'us',
+];
 
 /// A place traffic can go through. Each kind declares what it runs on and
 /// what it can be told; the editor, the summary on a hop's card and the chain
@@ -193,6 +200,21 @@ enum SourceKind {
       ),
       TextOption(OptionKey.sni, kind: TextKind.host),
       NumberOption(OptionKey.mtu, min: 1280, max: 1500),
+    ],
+  ),
+
+  /// Psiphon's own network of servers. It needs nothing from the user; the
+  /// exit country is a preference, and unset Psiphon picks the one it
+  /// reaches best.
+  psiphon(
+    core: EngineCore.psiphon,
+    origin: SourceOrigin.serverless,
+    options: [
+      CountryOption(
+        OptionKey.exitCountry,
+        codes: psiphonExitCountries,
+        inSummary: true,
+      ),
     ],
   );
 

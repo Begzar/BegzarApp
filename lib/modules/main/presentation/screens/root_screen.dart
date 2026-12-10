@@ -1,5 +1,6 @@
 import 'package:begzar/core/layout/television.dart';
 import 'package:begzar/core/layout/television_phone_frame.dart';
+import 'package:begzar/core/layout/wide_content_frame.dart';
 import 'package:begzar/modules/ads/presentation/controllers/ad_overlay_back_handler.dart';
 import 'package:begzar/modules/connection/presentation/controllers/other_vpn_notifier.dart';
 import 'package:begzar/modules/main/presentation/controllers/bottom_nav_visibility_notifier.dart';
@@ -235,7 +236,9 @@ class _RootScreenState extends ConsumerState<RootScreen> with SignInHandoff {
         // Single-page tab navigator; the parent rebuilds `pages`.
       },
     );
-    if (!ref.watch(isTelevisionProvider)) return navigator;
+    if (!ref.watch(isTelevisionProvider)) {
+      return WideContentFrame(child: navigator);
+    }
     return TelevisionPhoneFrame(child: navigator);
   }
 }

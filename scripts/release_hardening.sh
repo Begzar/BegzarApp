@@ -45,6 +45,7 @@ resolve_distribution_source() {
   case "$platform" in
     android) allowed_list=(github google_play) ;;
     windows) allowed_list=(github ms_store) ;;
+    linux) allowed_list=(github) ;;
     macos) allowed_list=(github testflight app_store) ;;
     ios) allowed_list=(testflight app_store) ;;
     *) release_hardening_die "Unknown platform for distribution source: $platform" ;;

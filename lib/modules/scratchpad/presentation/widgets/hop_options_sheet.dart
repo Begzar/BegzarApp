@@ -50,11 +50,9 @@ class _HopOptionsSheet extends ConsumerWidget {
     final tones = ScratchpadPalette.of(context);
     final (hop, index, count) = ref.watch(
       scratchpadProvider.select((p) {
-        for (final c in p.chains) {
-          if (c.id != chainId) continue;
-          for (var i = 0; i < c.hops.length; i++) {
-            if (c.hops[i].id == hopId) return (c.hops[i], i, c.hops.length);
-          }
+        final hops = p.chainById(chainId)?.hops ?? const <ChainHop>[];
+        for (var i = 0; i < hops.length; i++) {
+          if (hops[i].id == hopId) return (hops[i], i, hops.length);
         }
         return (null, 0, 0);
       }),
@@ -126,10 +124,12 @@ class _HopOptionsSheet extends ConsumerWidget {
                   Padding(
                     padding: EdgeInsets.only(bottom: AppLayout.gap16.h),
                     child: Text(
-                      // A tunnel after another hop reaches Cloudflare through
-                      // it, so what it does to get past a filter no longer
-                      // applies.
-                      hop.kind.core != EngineCore.xray && index > 0
+                      // A WARP or MASQUE hop after another reaches Cloudflare
+                      // through it, so what it does to get past a filter no
+                      // longer applies.
+                      (hop.kind.core == EngineCore.warp ||
+                                  hop.kind.core == EngineCore.masque) &&
+                              index > 0
                           ? '${hop.kind.blurb(l10n)} ${l10n.scratchpadNestedNote}'
                           : hop.kind.blurb(l10n),
                       style: TextStyle(
@@ -252,6 +252,16 @@ class _OptionField extends StatelessWidget {
         child: _LocationField(
           selected: value is ServerLocation ? value : null,
           invalid: missing,
+          onChanged: onChanged,
+        ),
+      ),
+      CountryOption() => _Labelled(
+        label: option.key.label(l10n),
+        tag: l10n.scratchpadOptional,
+        child: _CountryField(
+          title: option.key.label(l10n),
+          codes: option.codes,
+          selected: value as String?,
           onChanged: onChanged,
         ),
       ),
@@ -389,6 +399,98 @@ class _ChoiceField extends StatelessWidget {
               SizedBox(width: AppLayout.gap8.w),
               Expanded(
                 child: Text(selected.label(l10n), style: InkInput.text(core)),
+              ),
+              Icon(
+                DirectionalGlyph.chevron(context),
+                size: AppLayout.gap16.sp,
+                color: core.faint,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A country out of a fixed list, or none, which leaves the pick to the
+/// source: the chosen one in a field, the list in a sheet.
+class _CountryField extends StatelessWidget {
+  const _CountryField({
+    required this.title,
+    required this.codes,
+    required this.selected,
+    required this.onChanged,
+  });
+
+  final String title;
+  final List<String> codes;
+  final String? selected;
+
+  /// Null puts it back to automatic.
+  final ValueChanged<Object?> onChanged;
+
+  /// Automatic in the sheet: the sheet answers null for a dismissal.
+  static const _automatic = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final core = context.palette;
+    final radius = BorderRadius.circular(AppLayout.inkFieldRadius.r);
+    final named = [
+      for (final code in codes) (code: code, name: countryLabel(l10n, code)),
+    ]..sort((a, b) => a.name.compareTo(b.name));
+    return Material(
+      color: core.page,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(color: core.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () async {
+          final picked = await showScratchpadChoiceSheet<String>(
+            context,
+            title: title,
+            selected: selected ?? _automatic,
+            emojiOf: (code) => code == _automatic ? null : flagEmoji(code),
+            entries: [
+              (
+                value: _automatic,
+                label: l10n.countryAutomatic,
+                icon: Iconsax.autobrightness_copy,
+              ),
+              for (final c in named)
+                (value: c.code, label: c.name, icon: Iconsax.flag_copy),
+            ],
+          );
+          if (picked == null) return;
+          onChanged(picked == _automatic ? null : picked);
+        },
+        child: Padding(
+          padding: EdgeInsets.symmetric(
+            horizontal: AppLayout.inkFieldPadH.w,
+            vertical: AppLayout.inkFieldPadV.h,
+          ),
+          child: Row(
+            children: [
+              if (selected case final code?)
+                EmojiGlyph(flagEmoji(code), size: AppLayout.gap16.sp)
+              else
+                Icon(
+                  Iconsax.autobrightness_copy,
+                  size: AppLayout.gap16.sp,
+                  color: core.text,
+                ),
+              SizedBox(width: AppLayout.gap8.w),
+              Expanded(
+                child: Text(
+                  countryLabel(l10n, selected),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: InkInput.text(core),
+                ),
               ),
               Icon(
                 DirectionalGlyph.chevron(context),

@@ -582,6 +582,12 @@ abstract class AppLocalizations {
   /// **'Apps that follow Windows proxy settings use 127.0.0.1:{port}'**
   String connectionModeSystemProxyHint(int port);
 
+  /// No description provided for @connectionModeSystemProxyHintDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Apps that follow the desktop\'s proxy settings use 127.0.0.1:{port}'**
+  String connectionModeSystemProxyHintDesktop(int port);
+
   /// No description provided for @connectionModeProxyOnly.
   ///
   /// In en, this message translates to:
@@ -1578,6 +1584,78 @@ abstract class AppLocalizations {
   /// **'Switch server'**
   String get tunnelStalledSwitch;
 
+  /// No description provided for @conn_blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Traffic blocked'**
+  String get conn_blocked;
+
+  /// No description provided for @connSub_blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection lost. Tap to reconnect'**
+  String get connSub_blocked;
+
+  /// No description provided for @connSub_blockedDesktop.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection lost. Click to reconnect'**
+  String get connSub_blockedDesktop;
+
+  /// No description provided for @killSwitchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Kill switch'**
+  String get killSwitchTitle;
+
+  /// No description provided for @killSwitchSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'If the connection drops, block the internet until you reconnect or disconnect'**
+  String get killSwitchSubtitle;
+
+  /// No description provided for @killSwitchSubtitleProxy.
+  ///
+  /// In en, this message translates to:
+  /// **'If the connection drops, keep apps that use Begzar\'s proxy blocked until you reconnect or disconnect. Apps that ignore the proxy are not covered'**
+  String get killSwitchSubtitleProxy;
+
+  /// No description provided for @killSwitchSystemTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Block when Begzar is closed'**
+  String get killSwitchSystemTitle;
+
+  /// No description provided for @killSwitchSystemSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on Always-on VPN and Block connections without VPN in Android\'s VPN settings'**
+  String get killSwitchSystemSubtitle;
+
+  /// No description provided for @killSwitchHeldTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection lost, traffic blocked'**
+  String get killSwitchHeldTitle;
+
+  /// No description provided for @killSwitchHeldBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The kill switch is blocking traffic. Open Begzar to reconnect'**
+  String get killSwitchHeldBody;
+
+  /// No description provided for @killSwitchBlockedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The kill switch is holding all traffic'**
+  String get killSwitchBlockedHint;
+
+  /// No description provided for @killSwitchReconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnect'**
+  String get killSwitchReconnect;
+
   /// No description provided for @notifTunnelTitle.
   ///
   /// In en, this message translates to:
@@ -2466,23 +2544,35 @@ abstract class AppLocalizations {
   /// **'{days, plural, =1{{days} day} other{{days} days}}'**
   String daysLeft(int days);
 
-  /// No description provided for @settingsCategoryAdvanced.
-  ///
-  /// In en, this message translates to:
-  /// **'Advanced'**
-  String get settingsCategoryAdvanced;
-
   /// No description provided for @scratchpadTitle.
   ///
   /// In en, this message translates to:
   /// **'Scratchpad'**
   String get scratchpadTitle;
 
-  /// No description provided for @scratchpadTileOff.
+  /// No description provided for @scratchpadCardBody.
   ///
   /// In en, this message translates to:
-  /// **'Off · Build your own multi-hop connections'**
-  String get scratchpadTileOff;
+  /// **'Build your own multi-hop connections'**
+  String get scratchpadCardBody;
+
+  /// No description provided for @scratchpadCardOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get scratchpadCardOff;
+
+  /// No description provided for @scratchpadCardManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage chains'**
+  String get scratchpadCardManage;
+
+  /// No description provided for @scratchpadCardEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No chain yet'**
+  String get scratchpadCardEmpty;
 
   /// No description provided for @scratchpadUseTitle.
   ///
@@ -2649,7 +2739,7 @@ abstract class AppLocalizations {
   /// No description provided for @scratchpadTooManyTunnels.
   ///
   /// In en, this message translates to:
-  /// **'This device runs up to {max} WARP or MASQUE hops in a chain'**
+  /// **'This device runs up to {max} WARP, MASQUE or Psiphon hops in a chain'**
   String scratchpadTooManyTunnels(int max);
 
   /// No description provided for @scratchpadIssueIncomplete.
@@ -2711,6 +2801,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete chain'**
   String get scratchpadDeleteChain;
+
+  /// No description provided for @scratchpadCreateChain.
+  ///
+  /// In en, this message translates to:
+  /// **'Create chain'**
+  String get scratchpadCreateChain;
 
   /// No description provided for @scratchpadChainDeleted.
   ///
@@ -2819,6 +2915,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cloudflare WARP over HTTP/3 or HTTP/2. No server needed.'**
   String get sourceMasqueBlurb;
+
+  /// No description provided for @sourcePsiphonBlurb.
+  ///
+  /// In en, this message translates to:
+  /// **'Psiphon\'s own network of servers, built to get past censorship. No server needed. It carries TCP only, so WARP, and MASQUE over HTTP/3, cannot come after it.'**
+  String get sourcePsiphonBlurb;
+
+  /// No description provided for @optionExitCountry.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit country'**
+  String get optionExitCountry;
+
+  /// No description provided for @countryAutomatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get countryAutomatic;
+
+  /// No description provided for @countryName.
+  ///
+  /// In en, this message translates to:
+  /// **'{code, select, at{Austria} au{Australia} be{Belgium} bg{Bulgaria} ca{Canada} ch{Switzerland} cz{Czechia} de{Germany} dk{Denmark} ee{Estonia} es{Spain} fi{Finland} fr{France} gb{United Kingdom} hu{Hungary} ie{Ireland} in{India} it{Italy} jp{Japan} lv{Latvia} nl{Netherlands} no{Norway} pl{Poland} ro{Romania} rs{Serbia} se{Sweden} sg{Singapore} sk{Slovakia} us{United States} other{{code}}}'**
+  String countryName(String code);
+
+  /// No description provided for @scratchpadOnePsiphon.
+  ///
+  /// In en, this message translates to:
+  /// **'A chain can hold one Psiphon hop'**
+  String get scratchpadOnePsiphon;
+
+  /// No description provided for @scratchpadWarpInsidePsiphon.
+  ///
+  /// In en, this message translates to:
+  /// **'WARP cannot come after Psiphon: Psiphon carries TCP only'**
+  String get scratchpadWarpInsidePsiphon;
+
+  /// No description provided for @scratchpadIssueUdpInsidePsiphon.
+  ///
+  /// In en, this message translates to:
+  /// **'WARP, or MASQUE over HTTP/3, comes after Psiphon, which carries TCP only. Move it before Psiphon, or set MASQUE to HTTP/2.'**
+  String get scratchpadIssueUdpInsidePsiphon;
 
   /// No description provided for @optionServerPick.
   ///

@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:begzar/core/domain/errors/user_facing_error_keys.dart';
 import 'package:begzar/core/log/log.dart';
-import 'package:begzar/core/services/windows_system_proxy_service.dart';
+import 'package:begzar/core/services/system_proxy_service.dart';
 import 'package:begzar/modules/begzar_core/domain/entities/proxy_config_entity.dart';
 import 'package:begzar/modules/connection/domain/errors/connection_failure.dart';
 import 'package:begzar/modules/connection/domain/value_objects/ping_result.dart';
@@ -78,6 +78,20 @@ class ConnectionRepository {
   bool get helperLost =>
       connectedThroughHelper && !(_tunnelHelper?.isRunning ?? false);
 
+  /// How the connection up now was opened, kept until it is taken down:
+  /// what [holdTraffic] holds depends on it, and the mode Settings shows can
+  /// have changed since.
+  TunnelMode? _liveMode;
+
+  /// Whether the connection up now was opened with the kill switch, or null
+  /// when this run opened none: one adopted from an earlier run, or none.
+  bool? _liveKillSwitch;
+
+  /// See [_liveKillSwitch]. The setting as it was when the connection was
+  /// opened, not as Settings shows it now: a tunnel opened without the kill
+  /// switch has nothing in place to hold with.
+  bool? get liveKillSwitch => _liveKillSwitch;
+
   int _activeSocksPort = kDefaultProxyPort;
   int _activeHttpProxyPort = kDefaultHttpProxyPort;
 
@@ -133,7 +147,7 @@ class ConnectionRepository {
   /// already running. Never throws, so the failure the caller reports is the
   /// one that happened.
   Future<void> _unwindFailedStart({required bool tunnel}) async {
-    await WindowsSystemProxyService.instance.clearProxy();
+    await SystemProxyService.instance.clearProxy();
     if (!tunnel) return;
     try {
       await _stopHelperThenEngine();
@@ -163,6 +177,7 @@ class ConnectionRepository {
     // Settled before anything starts, so a failure at any step knows whether
     // there is a helper to take down.
     final helper = _helperFor(options);
+    _liveKillSwitch = options.killSwitch;
     try {
       // Initialize adapter
       await _adapter.initialize();
@@ -180,15 +195,18 @@ class ConnectionRepository {
         await _stopHelperThenEngine();
         await Future.delayed(const Duration(milliseconds: 300));
       }
-      await WindowsSystemProxyService.instance.clearProxy();
+      await SystemProxyService.instance.clearProxy();
 
       // The platform can force a mode regardless of what the user asked for.
       // Windows is a proxy unless the helper carries a tunnel in front of it.
       final isProxyOnly =
           !_forceVpnOnly &&
           (options.proxyOnly || (_forceProxyOnly && helper == null));
+      // Windows, or a Linux desktop whose proxy settings the app can set.
       final useSystemProxy =
-          Platform.isWindows && options.systemProxy && !options.proxyOnly;
+          SystemProxyService.instance.isSupported &&
+          options.systemProxy &&
+          !options.proxyOnly;
 
       if (isProxyOnly || helper != null) {
         // Resolved per start rather than once: the reserved blocks that make a
@@ -247,7 +265,7 @@ class ConnectionRepository {
         }
 
         if (useSystemProxy && httpPort != null) {
-          final ok = await WindowsSystemProxyService.instance.setProxy(
+          final ok = await SystemProxyService.instance.setProxy(
             host: kLocalhostListen,
             port: httpPort,
           );
@@ -266,11 +284,12 @@ class ConnectionRepository {
           secondaryDnsServer: options.secondaryDnsServer,
           appRouting: options.appRouting,
           customRouting: options.customRouting,
+          killSwitch: options.killSwitch,
         );
       }
 
       return right(
-        useSystemProxy
+        _liveMode = useSystemProxy
             ? TunnelMode.systemProxy
             : (isProxyOnly ? TunnelMode.proxy : TunnelMode.vpn),
       );
@@ -292,7 +311,8 @@ class ConnectionRepository {
   /// Opens the tunnel on a Scratchpad chain and reports which mode it
   /// settled on.
   ///
-  /// The mobile path: no Windows helper and no system proxy. The DNS servers, custom routing
+  /// No Windows helper on any platform; Windows and Linux run it as a local
+  /// proxy (see [_startDesktopChain]). The DNS servers, custom routing
   /// rules and app routing come from Settings; whether it is a tunnel or
   /// Proxy Only is Scratchpad's inbound choice, which [options] carries.
   Future<Either<ConnectionFailure, TunnelMode>> connectChain(
@@ -300,6 +320,7 @@ class ConnectionRepository {
     TunnelOptions options,
   ) async {
     if (!_adapter.engineAvailable) return left(_engineMissing);
+    _liveKillSwitch = options.killSwitch;
     try {
       await _adapter.initialize();
 
@@ -311,6 +332,10 @@ class ConnectionRepository {
       } else {
         await _stopHelperThenEngine();
         await Future.delayed(const Duration(milliseconds: 300));
+      }
+
+      if (_forceProxyOnly) {
+        return right(_liveMode = await _startDesktopChain(plan, options));
       }
 
       // Scratchpad's inbound choice arrives as [TunnelOptions.proxyOnly].
@@ -338,14 +363,15 @@ class ConnectionRepository {
           vpnMode: false,
           socksPort: socksPort,
         );
-        return right(TunnelMode.proxy);
+        return right(_liveMode = TunnelMode.proxy);
       }
       await _adapter.startChainMode(
         payload,
         vpnMode: true,
         appRouting: options.appRouting,
+        killSwitch: options.killSwitch,
       );
-      return right(TunnelMode.vpn);
+      return right(_liveMode = TunnelMode.vpn);
     } on ConnectionFailure catch (failure) {
       _log.error('chain.failed', {'type': failure.runtimeType});
       await _unwindFailedStart(tunnel: _appleTunnel);
@@ -357,6 +383,61 @@ class ConnectionRepository {
     }
   }
 
+  /// A chain on Windows or Linux: a local proxy, and the desktop's system
+  /// proxy pointed at it unless Scratchpad asked for the local proxy alone.
+  ///
+  /// No tunnel carries a chain here. Linux has none, and on Windows the
+  /// helper's tunnel would take a WARP or MASQUE hop's own connection to
+  /// Cloudflare back into itself: only Xray binds its sockets to the physical
+  /// interface. So Tunnel mode reaches a chain as the system proxy, and says
+  /// so in the mode it reports.
+  Future<TunnelMode> _startDesktopChain(
+    ChainPlan plan,
+    TunnelOptions options,
+  ) async {
+    await SystemProxyService.instance.clearProxy();
+    final useSystemProxy =
+        SystemProxyService.instance.isSupported && !options.proxyOnly;
+    final socksPort = await _ports.resolve(
+      kDefaultProxyPort,
+      fallbacks: kProxyPortFallbacks,
+      host: kLocalhostListen,
+    );
+    final httpPort = useSystemProxy
+        ? await _ports.resolve(
+            kDefaultHttpProxyPort,
+            fallbacks: kHttpProxyPortFallbacks,
+          )
+        : null;
+    _activeSocksPort = socksPort;
+    if (httpPort != null) _activeHttpProxyPort = httpPort;
+    _log.trace('chain.dial', {
+      'hops': plan.hops.length,
+      'systemProxy': useSystemProxy,
+      'socksPort': socksPort,
+      'httpPort': httpPort ?? -1,
+    });
+    await _adapter.startChainMode(
+      chainEnginePayload(
+        plan,
+        dnsServer: options.dnsServer,
+        secondaryDnsServer: options.secondaryDnsServer,
+        forwardTunnelDns: false,
+        customRouting: options.customRouting,
+        httpPort: httpPort,
+      ),
+      vpnMode: false,
+      socksPort: socksPort,
+    );
+    if (httpPort == null) return TunnelMode.proxy;
+    final pointed = await SystemProxyService.instance.setProxy(
+      host: kLocalhostListen,
+      port: httpPort,
+    );
+    if (!pointed) _log.warn('chain.systemProxyRefused');
+    return TunnelMode.systemProxy;
+  }
+
   /// Takes the tunnel down, the helper first.
   ///
   /// The helper is stopped whatever the options say now: the mode may have
@@ -364,12 +445,14 @@ class ConnectionRepository {
   /// machine without a network. That is also what takes down a helper that
   /// came up after its connect was called off.
   Future<Either<ConnectionFailure, Unit>> disconnect() async {
+    _liveMode = null;
+    _liveKillSwitch = null;
     try {
-      await WindowsSystemProxyService.instance.clearProxy();
+      await SystemProxyService.instance.clearProxy();
       await _stopHelperThenEngine();
       return right(unit);
     } catch (e) {
-      await WindowsSystemProxyService.instance.clearProxy();
+      await SystemProxyService.instance.clearProxy();
       return left(tunnelFailure('Disconnect failed', e));
     }
   }
@@ -475,6 +558,53 @@ class ConnectionRepository {
       return false;
     }
   }
+
+  /// Holds traffic after the connection up now dropped without a disconnect,
+  /// for the kill switch, and reports whether it is held. Nothing is taken
+  /// down here: holding is leaving in place what still stands between the
+  /// apps and the direct network, until [connect] replaces it or
+  /// [disconnect] takes it down.
+  ///
+  /// - Behind the Windows helper: its adapter still takes every app's
+  ///   traffic, into the engine's port that went quiet. Held while the helper
+  ///   runs; a helper that went took its routes with it.
+  /// - A tunnel of the platform's own (Android, Apple), or one adopted from an
+  ///   earlier run, whose mode this run never learnt: the engine plugin's
+  ///   hold, which answers for whether one stands.
+  /// - The system proxy (Windows, Linux): still pointed at the port that went
+  ///   quiet, which holds every app that uses it, and no other.
+  /// - Proxy only: nothing system-wide was ever routed, and what was pointed
+  ///   at the port fails rather than leaving directly.
+  Future<bool> holdTraffic() async {
+    if (connectedThroughHelper) return _tunnelHelper?.isRunning ?? false;
+    return switch (_liveMode) {
+      TunnelMode.vpn || null => await _adapter.holdTraffic(),
+      TunnelMode.systemProxy || TunnelMode.proxy => true,
+    };
+  }
+
+  /// Whether what [holdTraffic] left in place still stands. It can go from
+  /// outside the app while held: Android's notification stops the tunnel, and
+  /// another app's VPN can take it over. Apple's hold and the system proxy's
+  /// cannot be read back, and are taken to stand.
+  Future<bool> isTrafficHeld() async {
+    if (connectedThroughHelper) return _tunnelHelper?.isRunning ?? false;
+    if (Platform.isAndroid && _liveMode != TunnelMode.proxy) {
+      try {
+        return await _adapter.isTunnelActive();
+      } catch (_) {
+        return true;
+      }
+    }
+    return true;
+  }
+
+  /// Whether a hold from [holdTraffic] catches this app's own requests as
+  /// well as every other app's: Apple's tunnel takes every route, and the
+  /// helper's adapter takes every program but the engine. Android leaves
+  /// this app out of its tunnel, and the system proxy is not what this app's
+  /// requests read.
+  bool get holdCatchesOwnTraffic => connectedThroughHelper || _appleTunnel;
 
   /// Whether the connection up now is carrying traffic.
   ///

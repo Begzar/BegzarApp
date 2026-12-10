@@ -148,6 +148,7 @@ class ProxyCoreAdapter {
     String secondaryDnsServer = '',
     AppRouting appRouting = AppRouting.none,
     CustomRoutingRules customRouting = CustomRoutingRules.empty,
+    bool killSwitch = false,
   }) async {
     try {
       final configJson = await BegzarEngine.ins.buildEngineConfig(
@@ -173,6 +174,7 @@ class ProxyCoreAdapter {
           config: configJson,
           excludedPackages: appRouting.bypassing,
           allowedPackages: appRouting.onlyThrough,
+          killSwitch: killSwitch,
         ),
         notification: tunnelNotificationText(l10n, vpnMode: true),
       );
@@ -210,6 +212,7 @@ class ProxyCoreAdapter {
     required bool vpnMode,
     int socksPort = 2080,
     AppRouting appRouting = AppRouting.none,
+    bool killSwitch = false,
   }) async {
     final apple = Platform.isIOS || Platform.isMacOS;
     final tunnel = vpnMode || apple;
@@ -223,6 +226,7 @@ class ProxyCoreAdapter {
               config: payload,
               excludedPackages: appRouting.bypassing,
               allowedPackages: appRouting.onlyThrough,
+              killSwitch: killSwitch,
             )
           : BegzarEngineConfig.inRelayMode(
               engine: EngineNames.chain,
@@ -387,6 +391,22 @@ class ProxyCoreAdapter {
       await BegzarEngine.ins.stop();
     } catch (_) {
       // Ignore stop errors
+    }
+  }
+
+  /// Holds traffic after a kill-switch tunnel dropped, and reports whether
+  /// it is held. See [BegzarEngine.holdTraffic]: Android keeps an interface
+  /// nothing reads and says so on its notification; Apple holds by itself.
+  /// A hold that throws is not held.
+  Future<bool> holdTraffic() async {
+    try {
+      await initialize();
+      return await BegzarEngine.ins.holdTraffic(
+        notification: trafficHeldNotificationText(l10n),
+      );
+    } catch (e) {
+      _log.warn('hold.threw', {'type': e.runtimeType});
+      return false;
     }
   }
 

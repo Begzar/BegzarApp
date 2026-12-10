@@ -63,6 +63,10 @@ class BegzarEngine {
 
   Future<void> stop() async {}
 
+  /// No tunnel, so nothing to hold.
+  Future<bool> holdTraffic({BegzarNotificationText? notification}) async =>
+      false;
+
   Future<void> takeOverVpn() async {}
 
   Future<bool> get isRunning async => false;

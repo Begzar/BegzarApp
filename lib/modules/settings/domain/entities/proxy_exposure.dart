@@ -7,7 +7,8 @@ enum ExposureMode {
   /// Windows it is an adapter that asks for admin permission on each connect.
   tunnel('tunnel'),
 
-  /// The OS proxy settings point at the engine. Windows only.
+  /// The OS proxy settings point at the engine: Windows, and a Linux desktop
+  /// whose proxy settings the app can set.
   systemProxy('system_proxy'),
 
   /// The engine opens a SOCKS port and apps are pointed at it by hand.
@@ -36,6 +37,7 @@ class ProxyExposure {
     required this.mode,
     required this.bypassLan,
     required this.systemProxySupported,
+    required this.tunnelSupported,
   });
 
   /// Which way the engine carries traffic. Never [ExposureMode.systemProxy]
@@ -48,6 +50,12 @@ class ProxyExposure {
 
   /// Whether this platform has a system proxy to take over at all.
   final bool systemProxySupported;
+
+  /// Whether this platform has a tunnel of its own. Linux has none: where it
+  /// has a system proxy it chooses between that and proxy-only, and a tunnel
+  /// stored or defaulted to is the system proxy there. Without one, its
+  /// "tunnel" is the local proxy it always falls back to.
+  final bool tunnelSupported;
 
   /// The engine opens a SOCKS port instead of a device-wide tunnel.
   bool get proxyOnly => mode == ExposureMode.proxyOnly;
@@ -65,13 +73,17 @@ class ProxyExposure {
   /// to its tunnel (see [resolve]): this is only the moment before storage
   /// answers, and a connect pressed in it must not raise an admin prompt the
   /// user never asked for. Every other platform starts with its own tunnel.
-  static ProxyExposure initial({required bool systemProxySupported}) {
+  static ProxyExposure initial({
+    required bool systemProxySupported,
+    bool tunnelSupported = true,
+  }) {
     return ProxyExposure._(
       mode: systemProxySupported
           ? ExposureMode.systemProxy
           : ExposureMode.tunnel,
       bypassLan: false,
       systemProxySupported: systemProxySupported,
+      tunnelSupported: tunnelSupported,
     );
   }
 
@@ -93,13 +105,18 @@ class ProxyExposure {
     required bool? tunnel,
     required bool? proxyOnly,
     required bool? systemProxy,
+    required bool tunnelSupported,
   }) {
     final neverPicked =
         tunnel == null && proxyOnly == null && systemProxy == null;
-    if (neverPicked) return ExposureMode.tunnel;
+    if (neverPicked) {
+      return tunnelSupported ? ExposureMode.tunnel : ExposureMode.systemProxy;
+    }
     if (proxyOnly ?? false) return ExposureMode.proxyOnly;
     final systemProxyOn = systemProxy ?? true;
-    if ((tunnel ?? false) && !systemProxyOn) return ExposureMode.tunnel;
+    if (tunnelSupported && (tunnel ?? false) && !systemProxyOn) {
+      return ExposureMode.tunnel;
+    }
     return ExposureMode.systemProxy;
   }
 
@@ -114,6 +131,7 @@ class ProxyExposure {
     required bool? systemProxy,
     required bool? bypassLan,
     required bool systemProxySupported,
+    bool tunnelSupported = true,
   }) {
     final ExposureMode mode;
     if (systemProxySupported) {
@@ -121,6 +139,7 @@ class ProxyExposure {
         tunnel: tunnel,
         proxyOnly: proxyOnly,
         systemProxy: systemProxy,
+        tunnelSupported: tunnelSupported,
       );
     } else {
       mode = (proxyOnly ?? false)
@@ -132,6 +151,7 @@ class ProxyExposure {
       mode: mode,
       bypassLan: bypassLan ?? false,
       systemProxySupported: systemProxySupported,
+      tunnelSupported: tunnelSupported,
     );
   }
 
@@ -139,6 +159,12 @@ class ProxyExposure {
   /// switch to there, so it reports itself back unchanged.
   ProxyExposure withMode(ExposureMode mode) {
     if (mode == ExposureMode.systemProxy && !systemProxySupported) {
+      return this;
+    }
+    // A platform with a system proxy and no tunnel has nothing to switch to.
+    if (mode == ExposureMode.tunnel &&
+        systemProxySupported &&
+        !tunnelSupported) {
       return this;
     }
     return _copyWith(mode: mode);
@@ -175,6 +201,7 @@ class ProxyExposure {
       mode: mode ?? this.mode,
       bypassLan: bypassLan ?? this.bypassLan,
       systemProxySupported: systemProxySupported,
+      tunnelSupported: tunnelSupported,
     );
   }
 
@@ -183,15 +210,18 @@ class ProxyExposure {
     return other is ProxyExposure &&
         other.mode == mode &&
         other.bypassLan == bypassLan &&
-        other.systemProxySupported == systemProxySupported;
+        other.systemProxySupported == systemProxySupported &&
+        other.tunnelSupported == tunnelSupported;
   }
 
   @override
-  int get hashCode => Object.hash(mode, bypassLan, systemProxySupported);
+  int get hashCode =>
+      Object.hash(mode, bypassLan, systemProxySupported, tunnelSupported);
 
   @override
   String toString() {
     return 'ProxyExposure(mode: ${mode.name}, bypassLan: $bypassLan, '
-        'systemProxySupported: $systemProxySupported)';
+        'systemProxySupported: $systemProxySupported, '
+        'tunnelSupported: $tunnelSupported)';
   }
 }

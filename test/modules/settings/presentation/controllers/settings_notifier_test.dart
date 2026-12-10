@@ -31,12 +31,15 @@ void main() {
       await settings.setProxyOnly(true);
       await settings.setBypassLan(false);
       await settings.setAppExclude(true);
+      await settings.setKillSwitch(true);
 
       expect(analytics.callsTo(#logSettingChanged), [
         {#setting: 'proxy_only', #value: 'on'},
         {#setting: 'bypass_lan', #value: 'off'},
         {#setting: 'app_exclude', #value: 'on'},
+        {#setting: 'kill_switch', #value: 'on'},
       ]);
+      expect(container.read(settingsProvider).killSwitch, isTrue);
     });
 
     test('should record the connection mode', () async {

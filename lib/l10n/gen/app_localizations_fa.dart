@@ -325,6 +325,11 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
+  String connectionModeSystemProxyHintDesktop(int port) {
+    return 'برنامه‌هایی که از تنظیمات پراکسی دسکتاپ پیروی می‌کنند از 127.0.0.1:$port استفاده می‌کنند';
+  }
+
+  @override
   String get connectionModeProxyOnly => 'فقط پروکسی';
 
   @override
@@ -972,6 +977,47 @@ class AppLocalizationsFa extends AppLocalizations {
   String get tunnelStalledSwitch => 'تعویض سرور';
 
   @override
+  String get conn_blocked => 'ترافیک مسدود است';
+
+  @override
+  String get connSub_blocked => 'اتصال قطع شد. برای اتصال دوباره لمس کنید';
+
+  @override
+  String get connSub_blockedDesktop =>
+      'اتصال قطع شد. برای اتصال دوباره کلیک کنید';
+
+  @override
+  String get killSwitchTitle => 'کیل سوییچ';
+
+  @override
+  String get killSwitchSubtitle =>
+      'اگر اتصال قطع شود، اینترنت تا اتصال دوباره یا قطع اتصال مسدود می‌ماند';
+
+  @override
+  String get killSwitchSubtitleProxy =>
+      'اگر اتصال قطع شود، برنامه‌هایی که از پراکسی بگذر استفاده می‌کنند تا اتصال دوباره یا قطع اتصال مسدود می‌مانند. برنامه‌هایی که پراکسی را نادیده می‌گیرند پوشش داده نمی‌شوند';
+
+  @override
+  String get killSwitchSystemTitle => 'مسدودسازی وقتی بگذر بسته است';
+
+  @override
+  String get killSwitchSystemSubtitle =>
+      'در تنظیمات VPN اندروید، «VPN همیشه روشن» و «مسدود کردن اتصال‌های بدون VPN» را روشن کنید';
+
+  @override
+  String get killSwitchHeldTitle => 'اتصال قطع شد، ترافیک مسدود است';
+
+  @override
+  String get killSwitchHeldBody =>
+      'کیل سوییچ ترافیک را مسدود کرده است. برای اتصال دوباره بگذر را باز کنید';
+
+  @override
+  String get killSwitchBlockedHint => 'کیل سوییچ همه ترافیک را نگه داشته است';
+
+  @override
+  String get killSwitchReconnect => 'اتصال دوباره';
+
+  @override
   String get notifTunnelTitle => 'بگذر متصل است';
 
   @override
@@ -1499,13 +1545,19 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get settingsCategoryAdvanced => 'پیشرفته';
-
-  @override
   String get scratchpadTitle => 'اسکرچ‌پد';
 
   @override
-  String get scratchpadTileOff => 'خاموش · اتصال چندمرحله‌ای خودتان را بسازید';
+  String get scratchpadCardBody => 'اتصال چندمرحله‌ای خودتان را بسازید';
+
+  @override
+  String get scratchpadCardOff => 'خاموش';
+
+  @override
+  String get scratchpadCardManage => 'مدیریت زنجیره‌ها';
+
+  @override
+  String get scratchpadCardEmpty => 'هنوز زنجیره‌ای نیست';
 
   @override
   String get scratchpadUseTitle => 'استفاده از اسکرچ‌پد';
@@ -1594,7 +1646,7 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String scratchpadTooManyTunnels(int max) {
-    return 'این دستگاه در هر زنجیره حداکثر $max مرحله WARP یا MASQUE اجرا می‌کند';
+    return 'این دستگاه در هر زنجیره حداکثر $max مرحله WARP، MASQUE یا سایفون اجرا می‌کند';
   }
 
   @override
@@ -1630,6 +1682,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get scratchpadDeleteChain => 'حذف زنجیره';
+
+  @override
+  String get scratchpadCreateChain => 'ساخت زنجیره';
 
   @override
   String get scratchpadChainDeleted => 'زنجیره حذف شد';
@@ -1688,6 +1743,65 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get sourceMasqueBlurb =>
       'WARP کلادفلر روی HTTP/3 یا HTTP/2. بدون نیاز به سرور.';
+
+  @override
+  String get sourcePsiphonBlurb =>
+      'شبکه سرورهای خود سایفون که برای عبور از سانسور ساخته شده. بدون نیاز به سرور. فقط TCP را حمل می‌کند، پس WARP و MASQUE روی HTTP/3 نمی‌توانند بعد از آن بیایند.';
+
+  @override
+  String get optionExitCountry => 'کشور خروجی';
+
+  @override
+  String get countryAutomatic => 'خودکار';
+
+  @override
+  String countryName(String code) {
+    String _temp0 = intl.Intl.selectLogic(code, {
+      'at': 'اتریش',
+      'au': 'استرالیا',
+      'be': 'بلژیک',
+      'bg': 'بلغارستان',
+      'ca': 'کانادا',
+      'ch': 'سوئیس',
+      'cz': 'چک',
+      'de': 'آلمان',
+      'dk': 'دانمارک',
+      'ee': 'استونی',
+      'es': 'اسپانیا',
+      'fi': 'فنلاند',
+      'fr': 'فرانسه',
+      'gb': 'بریتانیا',
+      'hu': 'مجارستان',
+      'ie': 'ایرلند',
+      'in': 'هند',
+      'it': 'ایتالیا',
+      'jp': 'ژاپن',
+      'lv': 'لتونی',
+      'nl': 'هلند',
+      'no': 'نروژ',
+      'pl': 'لهستان',
+      'ro': 'رومانی',
+      'rs': 'صربستان',
+      'se': 'سوئد',
+      'sg': 'سنگاپور',
+      'sk': 'اسلواکی',
+      'us': 'آمریکا',
+      'other': '$code',
+    });
+    return '$_temp0';
+  }
+
+  @override
+  String get scratchpadOnePsiphon =>
+      'هر زنجیره فقط یک مرحله سایفون می‌تواند داشته باشد';
+
+  @override
+  String get scratchpadWarpInsidePsiphon =>
+      'WARP نمی‌تواند بعد از سایفون بیاید: سایفون فقط TCP را حمل می‌کند';
+
+  @override
+  String get scratchpadIssueUdpInsidePsiphon =>
+      'WARP یا MASQUE روی HTTP/3 بعد از سایفون آمده، که فقط TCP را حمل می‌کند. آن را قبل از سایفون بگذارید یا MASQUE را روی HTTP/2 بگذارید.';
 
   @override
   String get optionServerPick => 'سرور';

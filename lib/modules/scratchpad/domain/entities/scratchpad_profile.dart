@@ -128,6 +128,7 @@ final class ScratchpadProfile {
     this.enabled = false,
     this.chains = const [],
     this.traffic = const TrafficPlan(),
+    this.draft,
   });
 
   final bool enabled;
@@ -135,6 +136,11 @@ final class ScratchpadProfile {
   /// In priority order: a connect tries the first, then the next.
   final List<ScratchpadChain> chains;
   final TrafficPlan traffic;
+
+  /// A chain being created. It is edited as any chain is, but it is not one
+  /// of [chains]: nothing lists it, stores it or connects through it until
+  /// the user confirms it, and backing out of it leaves nothing behind.
+  final ScratchpadChain? draft;
 
   ScratchpadProfile copyWith({
     bool? enabled,
@@ -144,5 +150,24 @@ final class ScratchpadProfile {
     enabled: enabled ?? this.enabled,
     chains: chains ?? this.chains,
     traffic: traffic ?? this.traffic,
+    draft: draft,
+  );
+
+  /// The chain [id] names, the one being created included.
+  ScratchpadChain? chainById(String id) {
+    if (draft case final d? when d.id == id) return d;
+    for (final c in chains) {
+      if (c.id == id) return c;
+    }
+    return null;
+  }
+
+  /// The same profile with [draft] in place of the one it had; null clears
+  /// it, which [copyWith] cannot tell apart from leaving it alone.
+  ScratchpadProfile withDraft(ScratchpadChain? draft) => ScratchpadProfile(
+    enabled: enabled,
+    chains: chains,
+    traffic: traffic,
+    draft: draft,
   );
 }

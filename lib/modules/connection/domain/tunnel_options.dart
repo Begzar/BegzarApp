@@ -16,6 +16,7 @@ class TunnelOptions {
     required this.listenAddress,
     required this.customRouting,
     required this.appRouting,
+    this.killSwitch = false,
   });
 
   /// DNS the engine resolves through.
@@ -39,6 +40,10 @@ class TunnelOptions {
   /// Which apps the tunnel carries. Already resolved: [AppRouting.none] means
   /// "every app", whether the feature is off or simply unused.
   final AppRouting appRouting;
+
+  /// Hold traffic when this connection drops without a disconnect, rather
+  /// than let it out directly: the Kill switch setting.
+  final bool killSwitch;
 
   /// Neither proxy mode was chosen, so the user asked for a tunnel that
   /// carries every app. Whether one opens is the platform's call: Windows has

@@ -11,6 +11,7 @@ class SettingsPreferences {
     required this.exposure,
     this.adsBlock = false,
     this.appExclude = false,
+    this.killSwitch = false,
     this.dns = DnsServer.fallback,
     this.secondaryDns,
   });
@@ -20,6 +21,13 @@ class SettingsPreferences {
 
   /// Android: let some apps stay off the tunnel.
   final bool appExclude;
+
+  /// Hold traffic when a connected tunnel drops without the user asking,
+  /// until they connect again or disconnect, rather than let it out
+  /// directly. Where there is no tunnel (Linux, and Windows' proxy modes) it
+  /// keeps the system proxy pointed at the port that went quiet, which holds
+  /// only the apps that use it.
+  final bool killSwitch;
 
   /// The resolver the engine is told to use.
   final DnsServer dns;
@@ -38,10 +46,14 @@ class SettingsPreferences {
   final ProxyExposure exposure;
 
   /// The preferences a platform starts with before storage is read.
-  static SettingsPreferences initial({required bool systemProxySupported}) {
+  static SettingsPreferences initial({
+    required bool systemProxySupported,
+    bool tunnelSupported = true,
+  }) {
     return SettingsPreferences(
       exposure: ProxyExposure.initial(
         systemProxySupported: systemProxySupported,
+        tunnelSupported: tunnelSupported,
       ),
     );
   }
@@ -52,6 +64,7 @@ class SettingsPreferences {
     return SettingsPreferences(
       adsBlock: adsBlock,
       appExclude: appExclude,
+      killSwitch: killSwitch,
       dns: primary,
       secondaryDns: secondary,
       exposure: exposure,
@@ -61,12 +74,14 @@ class SettingsPreferences {
   SettingsPreferences copyWith({
     bool? adsBlock,
     bool? appExclude,
+    bool? killSwitch,
     DnsServer? dns,
     ProxyExposure? exposure,
   }) {
     return SettingsPreferences(
       adsBlock: adsBlock ?? this.adsBlock,
       appExclude: appExclude ?? this.appExclude,
+      killSwitch: killSwitch ?? this.killSwitch,
       dns: dns ?? this.dns,
       secondaryDns: secondaryDns,
       exposure: exposure ?? this.exposure,

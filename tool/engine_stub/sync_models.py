@@ -63,7 +63,10 @@ def strip_member(text, signature_regex):
 
 jobs = {
  'models/engine_config_request.dart': [r'^\s*BuildEngineConfigRequest toGrpcModel\(\)'],
- 'models/engine_log.dart': [r'^\s*factory EngineLogChunk\.fromGrpc\('],
+ 'models/engine_log.dart': [
+     r'^\s*factory EngineLogChunk\.fromGrpc\(',
+     r'^\s*static EngineLogChunk\? fromTunnelAnswer\(',
+ ],
  'models/begzar_engine_config.dart': [r'^\s*LaunchEngineRequest toGrpcModel\(\)'],
  'models/backend.dart': [],
  'models/latency_sample.dart': [], 'models/real_delay_sample.dart': [],
@@ -75,6 +78,9 @@ for path, members in jobs.items():
     for sig in members:
         t = strip_member(t, sig)
     # What only the removed conversions used.
+    if path == 'models/engine_log.dart':
+        # The packet tunnel's answer is decoded from base64, on the wire.
+        t = t.replace("import 'dart:convert';\n\n", '', 1)
     if path == 'models/begzar_engine_config.dart':
         t = '// The tunnel descriptor only ever reached the wire.\n// ignore_for_file: unused_field\n\n' + t
     open(DST + path, 'w').write(HEADER + t.lstrip('\n'))

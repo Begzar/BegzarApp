@@ -94,14 +94,14 @@ void main() {
   /// API for real, and one test does reach it.
   ///
   /// [settings] seeds the settings store, which is otherwise left to the
-  /// platform and reads as the defaults. [experimentalSupported] pins whether
+  /// platform and reads as the defaults. [scratchpadSupported] pins whether
   /// the WARP engine exists, which a test would otherwise inherit from the
   /// machine the suite runs on.
   void buildContainer({
     PremiumSession? session,
     bool goAnyway = false,
     Map<String, String>? settings,
-    bool experimentalSupported = false,
+    bool scratchpadSupported = false,
     AnalyticsService? analytics,
   }) {
     premium = FakePremiumRepository(
@@ -122,7 +122,7 @@ void main() {
             analytics: analytics,
           ),
         ),
-        experimentalSupportedProvider.overrideWithValue(experimentalSupported),
+        scratchpadSupportedProvider.overrideWithValue(scratchpadSupported),
         if (settings != null)
           flutterSecureStorageProvider.overrideWithValue(
             MemoryKeyedStorage(settings),
@@ -621,7 +621,7 @@ void main() {
         settings: stored([
           [SourceKind.begzarFree, SourceKind.warp],
         ]),
-        experimentalSupported: true,
+        scratchpadSupported: true,
         analytics: analytics,
       );
       await settlePremium();
@@ -648,7 +648,7 @@ void main() {
       buildContainer(
         // One chain, and that one empty: nothing a connect could try.
         settings: stored([[]]),
-        experimentalSupported: true,
+        scratchpadSupported: true,
       );
       await settlePremium();
 
@@ -667,7 +667,7 @@ void main() {
           [SourceKind.masque],
           [SourceKind.warp],
         ]),
-        experimentalSupported: true,
+        scratchpadSupported: true,
       );
       await settlePremium();
 
@@ -687,7 +687,7 @@ void main() {
           [SourceKind.masque],
           [SourceKind.warp],
         ], fallback: FallbackPolicy.stop),
-        experimentalSupported: true,
+        scratchpadSupported: true,
       );
       await settlePremium();
 
@@ -705,7 +705,7 @@ void main() {
           [SourceKind.begzarPremium, SourceKind.warp],
           [SourceKind.warp],
         ]),
-        experimentalSupported: true,
+        scratchpadSupported: true,
       );
       await settlePremium();
 
@@ -722,7 +722,7 @@ void main() {
         settings: stored([
           [SourceKind.warp],
         ], enabled: false),
-        experimentalSupported: true,
+        scratchpadSupported: true,
       );
       await settlePremium();
 
@@ -747,7 +747,7 @@ void main() {
           ScratchpadProfileDto.toJson(const ScratchpadProfile()),
         ),
       },
-      experimentalSupported: true,
+      scratchpadSupported: true,
     );
     await settlePremium();
 

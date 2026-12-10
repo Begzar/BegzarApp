@@ -82,7 +82,7 @@ TunnelOptions _readTunnelOptions(Ref ref) {
   // tunnel asks about the mode it was actually started in.
   final scratchpad = ref.read(scratchpadProvider);
   final scratchpadOn =
-      scratchpad.enabled && ref.read(experimentalSupportedProvider);
+      scratchpad.enabled && ref.read(scratchpadSupportedProvider);
   return TunnelOptions(
     dnsServer: settings.dnsServer,
     secondaryDnsServer: settings.secondaryDnsServer,
@@ -95,6 +95,7 @@ TunnelOptions _readTunnelOptions(Ref ref) {
     appRouting: ref
         .read(appRoutingProvider)
         .routingWhen(enabled: settings.appExclude),
+    killSwitch: settings.killSwitch,
   );
 }
 

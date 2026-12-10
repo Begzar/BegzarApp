@@ -16,6 +16,7 @@ extension SourceKindLabels on SourceKind {
     // Product names, the same in every language.
     SourceKind.warp => 'WARP',
     SourceKind.masque => 'MASQUE',
+    SourceKind.psiphon => 'Psiphon',
   };
 
   String blurb(AppLocalizations l10n) => switch (this) {
@@ -23,6 +24,7 @@ extension SourceKindLabels on SourceKind {
     SourceKind.begzarFree => l10n.sourceBegzarFreeBlurb,
     SourceKind.warp => l10n.sourceWarpBlurb,
     SourceKind.masque => l10n.sourceMasqueBlurb,
+    SourceKind.psiphon => l10n.sourcePsiphonBlurb,
   };
 
   IconData get icon => switch (this) {
@@ -30,6 +32,7 @@ extension SourceKindLabels on SourceKind {
     SourceKind.begzarFree => Iconsax.global_copy,
     SourceKind.warp => Iconsax.flash_1_copy,
     SourceKind.masque => Iconsax.mask_copy,
+    SourceKind.psiphon => Iconsax.routing_2_copy,
   };
 }
 
@@ -52,6 +55,7 @@ extension OptionKeyLabels on OptionKey {
     OptionKey.sni => l10n.optionSni,
     OptionKey.obfuscate => l10n.optionObfuscate,
     OptionKey.mtu => l10n.optionMtu,
+    OptionKey.exitCountry => l10n.optionExitCountry,
   };
 }
 
@@ -132,6 +136,8 @@ extension ChainIssueLabels on ChainIssue {
       limits.maxTunnelHops,
     ),
     ChainIssue.incompleteHop => l10n.scratchpadIssueIncomplete,
+    ChainIssue.twoPsiphon => l10n.scratchpadOnePsiphon,
+    ChainIssue.udpInsidePsiphon => l10n.scratchpadIssueUdpInsidePsiphon,
   };
 }
 
@@ -141,8 +147,21 @@ extension AddHopRefusalLabels on AddHopRefusal {
     AddHopRefusal.tooManyTunnels => l10n.scratchpadTooManyTunnels(
       limits.maxTunnelHops,
     ),
+    AddHopRefusal.onePsiphon => l10n.scratchpadOnePsiphon,
+    AddHopRefusal.warpInsidePsiphon => l10n.scratchpadWarpInsidePsiphon,
   };
 }
+
+/// [code]'s flag: its two letters as regional indicator symbols, which a
+/// font with flags draws as one. Where none does, Windows' among them, the
+/// letters show instead, which still name the country.
+String flagEmoji(String code) => String.fromCharCodes(
+  code.toUpperCase().codeUnits.map((c) => 0x1F1E6 + c - 0x41),
+);
+
+/// A country's name in the app's language, or its code when it has none.
+String countryLabel(AppLocalizations l10n, String? code) =>
+    code == null ? l10n.countryAutomatic : l10n.countryName(code);
 
 /// The chain's own name, or one read off its hops: "Begzar Free → WARP".
 String chainTitle(AppLocalizations l10n, ScratchpadChain chain) {
@@ -156,6 +175,15 @@ String chainTitle(AppLocalizations l10n, ScratchpadChain chain) {
 String hopSummary(AppLocalizations l10n, ChainHop hop) {
   final parts = <String>[];
   for (final option in hop.visibleOptions) {
+    if (option is CountryOption && option.inSummary) {
+      final code = hop.valueOf(option.key) as String?;
+      parts.add(
+        code == null
+            ? countryLabel(l10n, code)
+            : '${flagEmoji(code)} ${countryLabel(l10n, code)}',
+      );
+      continue;
+    }
     if (option is ChoiceOption && option.inSummary) {
       final choice = hop.choiceOf(option.key);
       if (choice == OptionChoice.manual) {

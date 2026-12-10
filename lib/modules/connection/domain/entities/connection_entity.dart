@@ -81,6 +81,14 @@ class ConnectionEntity {
     adopted: false,
   );
 
+  /// The tunnel dropped and the kill switch holds traffic. The session it
+  /// held is over, so it is no longer counted.
+  ConnectionEntity blocked() => copyWith(
+    status: ConnectionStatus.blocked,
+    errorMessage: null,
+    adopted: false,
+  );
+
   ConnectionEntity withPingResult(PingResult result) =>
       copyWith(lastPingResult: result);
 
@@ -88,6 +96,7 @@ class ConnectionEntity {
   bool get isActive => status.isActive;
   bool get isTransitional => status.isTransitional;
   bool get hasError => status.hasError;
+  bool get isBlocked => status.isBlocked;
 
   Duration? get connectionDuration => connectedAt != null && isActive
       ? DateTime.now().difference(connectedAt!)

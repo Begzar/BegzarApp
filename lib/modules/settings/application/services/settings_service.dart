@@ -36,6 +36,14 @@ class SettingsService {
     return current.copyWith(appExclude: enabled);
   }
 
+  Future<SettingsPreferences> changeKillSwitch(
+    SettingsPreferences current, {
+    required bool enabled,
+  }) async {
+    await _repository.writeKillSwitch(enabled);
+    return current.copyWith(killSwitch: enabled);
+  }
+
   /// Takes the raw text typed in each field. The primary is required; an
   /// empty secondary means none. A field that is not an address the engine
   /// can query comes back as the left, and neither resolver is written.

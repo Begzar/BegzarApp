@@ -32,6 +32,17 @@ class ScratchpadScreen extends ConsumerWidget {
     ).push(MaterialPageRoute(builder: (_) => ChainEditorScreen(chainId: id)));
   }
 
+  /// Opens a chain that joins the list only when its page confirms it. Left
+  /// any other way — back, a swipe, the system's back — it is dropped.
+  Future<void> _createChain(BuildContext context, WidgetRef ref) async {
+    final notifier = ref.read(scratchpadProvider.notifier);
+    final id = notifier.startChain();
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (_) => ChainEditorScreen(chainId: id)));
+    notifier.discardChain(id);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
@@ -63,7 +74,7 @@ class ScratchpadScreen extends ConsumerWidget {
                   proxyDecorator: _liftWhileDragged,
                   header: _Header(
                     profile: profile,
-                    onAddChain: () => _openChain(context, notifier.addChain()),
+                    onAddChain: () => _createChain(context, ref),
                   ),
                   footer: AnimatedOpacity(
                     opacity: dim,

@@ -200,6 +200,7 @@ class _ConnectionDialState extends State<ConnectionDial>
         _waveController.stop();
         _breatheController.repeat(reverse: true);
       case ConnectionStatus.error:
+      case ConnectionStatus.blocked:
       case ConnectionStatus.ready:
         _waveController.stop();
         _settleBreath();
@@ -434,6 +435,9 @@ extension on ConnectionStatus {
     ConnectionStatus.disconnecting => palette.inFlight,
     ConnectionStatus.connected => palette.connected,
     ConnectionStatus.error => palette.failedInk,
+    // The stalled tunnel's warning: both are a tunnel that carries nothing
+    // and is waiting for the user.
+    ConnectionStatus.blocked => palette.stalled,
     ConnectionStatus.ready => MainPalette.dialAtRest,
   };
 
@@ -443,6 +447,7 @@ extension on ConnectionStatus {
     ConnectionStatus.connecting => _RingFlow.inward,
     ConnectionStatus.disconnecting ||
     ConnectionStatus.error ||
+    ConnectionStatus.blocked ||
     ConnectionStatus.ready => null,
   };
 }

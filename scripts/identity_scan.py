@@ -65,7 +65,12 @@ FINDINGS_SHOWN_PER_GROUP = 3
 NON_IDENTIFYING_PATHS = frozenset(
     {"/tmp", "/var/tmp", "/private/tmp", "/usr", "/usr/local", "/opt", "/opt/homebrew"}
 )
-NON_IDENTIFYING_VALUES = frozenset({"localhost", "localhost.localdomain", "root"})
+# An installer's stock answers count too: a Linux account whose full name was
+# left as "server" or "user" names no one, and the word is in every network
+# library.
+NON_IDENTIFYING_VALUES = frozenset(
+    {"localhost", "localhost.localdomain", "root", "server", "user", "admin", "administrator"}
+)
 
 # A host left with its bare model name, as macOS can name one, names no one, and
 # "mac" is also every MAC in crypto code and every "Mac OS X" in a user agent.

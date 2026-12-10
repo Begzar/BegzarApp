@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Begzar VPN
+Name[fa]=بگذر
+GenericName=VPN client
+Comment=Connect through Begzar's servers
+Exec=begzar %U
+Icon=begzar
+Terminal=false
+Categories=Network;
+Keywords=vpn;proxy;begzar;
+StartupNotify=true
+StartupWMClass=begzar

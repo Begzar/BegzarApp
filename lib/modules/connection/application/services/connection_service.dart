@@ -93,6 +93,25 @@ class ConnectionService {
   /// the answer and what it does.
   bool get helperLost => _repository.helperLost;
 
+  /// Whether a drop of the connection up now should be held rather than taken
+  /// down: the kill switch as it was when that connection was opened, or as
+  /// Settings has it for one adopted from an earlier run.
+  bool get holdsOnDrop =>
+      _repository.liveKillSwitch ?? _readOptions().killSwitch;
+
+  /// Whether the kill-switch hold still stands. See
+  /// [ConnectionRepository.isTrafficHeld].
+  Future<bool> isTrafficHeld() => _repository.isTrafficHeld();
+
+  /// Whether a kill-switch hold also catches this app's own requests, so a
+  /// connect has to let go of it before asking the server for anything. See
+  /// [ConnectionRepository.holdCatchesOwnTraffic].
+  bool get holdCatchesOwnTraffic => _repository.holdCatchesOwnTraffic;
+
+  /// Holds traffic after the connection dropped, and reports whether it is
+  /// held. See [ConnectionRepository.holdTraffic].
+  Future<bool> holdTraffic() => _repository.holdTraffic();
+
   /// Whether another app's VPN is up, without doing anything about it.
   Future<bool> isOtherVpnOn() => _repository.isOtherVpnOn();
 

@@ -15,7 +15,13 @@ enum ConnectionStatus {
   disconnecting,
 
   /// Connection failed or error occurred
-  error;
+  error,
+
+  /// The tunnel dropped without the user asking and the kill switch holds
+  /// every app's traffic, until the user connects again or disconnects.
+  /// Nothing is carried, so it is not active; nothing is happening, so it is
+  /// not transitional either.
+  blocked;
 
   /// Check if connection is in a transitional state
   bool get isTransitional =>
@@ -32,6 +38,9 @@ enum ConnectionStatus {
   /// Check if connection has failed
   bool get hasError => this == ConnectionStatus.error;
 
+  /// Check if the kill switch is holding traffic after a drop
+  bool get isBlocked => this == ConnectionStatus.blocked;
+
   /// How the app's chrome should read while the connection is in this state.
   ///
   /// The translation lives here rather than in the theme so that `lib/core/`
@@ -46,5 +55,6 @@ enum ConnectionStatus {
     ConnectionStatus.disconnecting => SurfaceMood.busy,
     ConnectionStatus.connected => SurfaceMood.active,
     ConnectionStatus.error => SurfaceMood.alert,
+    ConnectionStatus.blocked => SurfaceMood.alert,
   };
 }

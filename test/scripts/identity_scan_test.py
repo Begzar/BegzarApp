@@ -150,6 +150,13 @@ class NormalizeProbesTest(unittest.TestCase):
 
         self.assertEqual(probes, [SAMPLE_HOST])
 
+    def test_should_drop_a_full_name_an_installer_left_generic(self):
+        generic = Probe(source="AccountFullName", kind="identity", value="Server")
+
+        probes = identity_scan.normalize_probes([generic, SAMPLE_ACCOUNT])
+
+        self.assertEqual(probes, [SAMPLE_ACCOUNT])
+
     def test_should_keep_a_host_name_that_carries_a_model_name(self):
         named = Probe(source="LocalHostName", kind="identity", value="Samples-Mac-mini")
 

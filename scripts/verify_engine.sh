@@ -18,7 +18,7 @@
 #                                              with the tunnel helper and Wintun
 #   verify_engine.sh macho   <path>            linked binary carries engine symbols
 #
-# Platforms: android, ios, macos, windows
+# Platforms: android, ios, macos, windows, linux
 
 set -euo pipefail
 
@@ -45,6 +45,8 @@ readonly WINDOWS_BUNDLE_FILES=("$WINDOWS_LIB_NAME" begzar-tun.exe wintun.dll)
 readonly MACOS_XCFRAMEWORK="macos/libbegzar_engine.xcframework"
 readonly MACOS_STATIC_LIB="$MACOS_XCFRAMEWORK/macos-arm64_x86_64/libbegzar_engine.a"
 readonly IOS_XCFRAMEWORK="ios/BegzarEngineKit.xcframework"
+# Linux runs proxy mode only, so the engine library is all it bundles.
+readonly LINUX_ENGINE_LIB="begzar-engine/linux/libbegzar_engine.so"
 
 # Proves a statically linked binary actually carries the engine rather than
 # merely having been built against it.
@@ -160,7 +162,8 @@ engine_artifacts() {
     ios)     printf '%s\n' "$IOS_XCFRAMEWORK" ;;
     macos)   printf '%s\n' "$MACOS_STATIC_LIB" ;;
     windows) printf '%s\n' "$WINDOWS_PLUGIN_ZIP" ;;
-    *)       die "unknown platform '$1' (expected android, ios, macos or windows)" ;;
+    linux)   printf '%s\n' "$LINUX_ENGINE_LIB" ;;
+    *)       die "unknown platform '$1' (expected android, ios, macos, windows or linux)" ;;
   esac
 }
 
@@ -172,6 +175,7 @@ engine_producer() {
     ios)     printf '%s\n' "begzar-engine/scripts/build_ios_kit.sh" ;;
     macos)   printf '%s\n' "begzar-engine/scripts/build_mac.sh" ;;
     windows) printf '%s\n' "begzar-engine/scripts/build_windows.ps1" ;;
+    linux)   printf '%s\n' "begzar-engine/scripts/build_linux.sh" ;;
   esac
 }
 
@@ -198,6 +202,11 @@ host_can_build() {
       [[ "$(uname -s)" == MINGW* || "$(uname -s)" == MSYS* || "$(uname -s)" == CYGWIN* ]] &&
         command -v powershell.exe >/dev/null 2>&1
       ;;
+    linux)
+      # cgo cannot be cross-built for Linux from here; the library is made on Linux.
+      [[ "$(uname -s)" == "Linux" ]] && command -v go >/dev/null 2>&1 &&
+        command -v "${CC:-cc}" >/dev/null 2>&1
+      ;;
   esac
 }
 
@@ -207,6 +216,7 @@ why_host_cannot_build() {
     macos)   printf '%s\n' "needs macOS with Go and Xcode" ;;
     ios)     printf '%s\n' "needs macOS with gomobile on PATH" ;;
     windows) printf '%s\n' "needs a Windows host with PowerShell" ;;
+    linux)   printf '%s\n' "needs Linux with Go and a C compiler" ;;
   esac
 }
 
@@ -415,7 +425,7 @@ main() {
     apk)    cmd_apk "$@" ;;
     bundle) cmd_bundle "$@" ;;
     macho)  cmd_macho "$@" ;;
-    *)      die "usage: $(basename "$0") {check|ensure} <android|ios|macos|windows>
+    *)      die "usage: $(basename "$0") {check|ensure} <android|ios|macos|windows|linux>
        $(basename "$0") apk <path.apk>
        $(basename "$0") bundle <path-to-zip-or-dir>
        $(basename "$0") macho <path-to-binary>" ;;

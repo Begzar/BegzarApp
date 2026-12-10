@@ -19,3 +19,16 @@ BegzarNotificationText tunnelNotificationText(
     channelDescription: l10n.notifTunnelChannelDescription,
   );
 }
+
+/// The notification while the kill switch holds traffic after the tunnel
+/// dropped: it replaces the connected one, so the status bar never says
+/// connected while nothing goes through.
+BegzarNotificationText trafficHeldNotificationText(AppLocalizations l10n) {
+  return BegzarNotificationText(
+    title: l10n.killSwitchHeldTitle,
+    body: l10n.killSwitchHeldBody,
+    disconnectLabel: l10n.disconnect,
+    channelName: l10n.notifTunnelChannelName,
+    channelDescription: l10n.notifTunnelChannelDescription,
+  );
+}

@@ -16,12 +16,18 @@ final class ScratchpadPalette {
   static const _masqueDark = Color(0xFFB79CFF);
   static const _masqueLight = Color(0xFF6A3FC8);
 
+  /// Psiphon's teal, apart from the connected green and the WARP amber.
+  static const _psiphonDark = Color(0xFF5CC8D6);
+  static const _psiphonLight = Color(0xFF0E7C8A);
+
   Color tone(SourceKind kind) => switch (kind) {
     SourceKind.begzarPremium => _core.premiumInk,
     SourceKind.begzarFree => _core.connectedInk,
     SourceKind.warp => _core.warningInk,
     SourceKind.masque =>
       _core.brightness == Brightness.light ? _masqueLight : _masqueDark,
+    SourceKind.psiphon =>
+      _core.brightness == Brightness.light ? _psiphonLight : _psiphonDark,
   };
 
   /// The wash behind a source's glyph.

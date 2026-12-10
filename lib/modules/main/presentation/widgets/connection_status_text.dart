@@ -284,6 +284,7 @@ extension ConnectionStatusCopy on ConnectionStatus {
     ConnectionStatus.disconnecting => 'disconnecting',
     ConnectionStatus.connected => 'connected',
     ConnectionStatus.error => 'error',
+    ConnectionStatus.blocked => 'blocked',
     ConnectionStatus.ready => 'ready',
   };
 }

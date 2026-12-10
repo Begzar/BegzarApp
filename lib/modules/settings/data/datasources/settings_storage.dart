@@ -12,6 +12,7 @@ import 'package:flutter/foundation.dart';
 class SettingsStorage {
   static const _adsBlockKey = 'settings_ads_block';
   static const _appExcludeKey = 'settings_app_exclude';
+  static const _killSwitchKey = 'settings_kill_switch';
   static const _dnsServerKey = 'settings_dns_server';
   static const _secondaryDnsServerKey = 'settings_dns_server_secondary';
   static const _proxyOnlyKey = 'settings_proxy_only';
@@ -96,6 +97,11 @@ class SettingsStorage {
   Future<bool?> readAdsBlock() => _readBool(_adsBlockKey);
 
   Future<void> writeAdsBlock(bool enabled) => _writeBool(_adsBlockKey, enabled);
+
+  Future<bool?> readKillSwitch() => _readBool(_killSwitchKey);
+
+  Future<void> writeKillSwitch(bool enabled) =>
+      _writeBool(_killSwitchKey, enabled);
 
   Future<bool?> readAppExclude() => _readBool(_appExcludeKey);
 

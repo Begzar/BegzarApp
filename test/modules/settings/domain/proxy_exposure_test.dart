@@ -268,4 +268,47 @@ void main() {
       expect(exposure.sharesWithLan, isTrue);
     });
   });
+
+  group('a Linux desktop: a system proxy and no tunnel', () {
+    ProxyExposure linux({bool? tunnel, bool? proxyOnly, bool? systemProxy}) =>
+        ProxyExposure.resolve(
+          tunnel: tunnel,
+          proxyOnly: proxyOnly,
+          systemProxy: systemProxy,
+          bypassLan: null,
+          systemProxySupported: true,
+          tunnelSupported: false,
+        );
+
+    test('should start on the system proxy when nothing was picked', () {
+      expect(linux().mode, ExposureMode.systemProxy);
+      expect(
+        ProxyExposure.initial(
+          systemProxySupported: true,
+          tunnelSupported: false,
+        ).mode,
+        ExposureMode.systemProxy,
+      );
+    });
+
+    test('should read a stored tunnel as the system proxy', () {
+      expect(
+        linux(tunnel: true, systemProxy: false).mode,
+        ExposureMode.systemProxy,
+      );
+    });
+
+    test('should keep proxy-only when it was picked', () {
+      expect(linux(proxyOnly: true).mode, ExposureMode.proxyOnly);
+    });
+
+    test('should refuse to switch to a tunnel it does not have', () {
+      final exposure = linux();
+      expect(exposure.withMode(ExposureMode.tunnel), exposure);
+      expect(
+        exposure.withMode(ExposureMode.proxyOnly).mode,
+        ExposureMode.proxyOnly,
+      );
+    });
+  });
 }

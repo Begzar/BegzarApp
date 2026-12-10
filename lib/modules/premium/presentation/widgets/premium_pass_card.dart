@@ -1,9 +1,7 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:begzar/core/layout/app_layout.dart';
 import 'package:begzar/core/theme/app_fonts.dart';
-import 'package:begzar/core/theme/app_palette.dart';
 import 'package:begzar/modules/premium/presentation/premium_palette.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -11,7 +9,7 @@ import 'package:iconsax_flutter/iconsax_flutter.dart';
 
 /// Which of the pass's three looks it wears.
 enum PremiumPassTone {
-  /// Signed in and entitled: the blue pass, with light passing over it.
+  /// Signed in and entitled: the pass as a ticket, its stub holding the days.
   entitled,
 
   /// Signed in, never paid: an outline waiting to be filled.
@@ -27,20 +25,45 @@ String _passEmailDisplay(String email) {
   return '${email.substring(0, max)}…';
 }
 
-/// The subscription drawn as a membership card, at the top of the signed-in
+/// One reading on the pass's stub: a caption over its value.
+class PremiumPassStat {
+  const PremiumPassStat({
+    required this.label,
+    required this.value,
+    this.colour,
+    this.figure = false,
+  });
+
+  final String label;
+  final String value;
+
+  /// The value's ink; the page's text when null.
+  final Color? colour;
+
+  /// Set large in the display face: the number the pass is read for.
+  final bool figure;
+}
+
+/// The subscription drawn as a membership pass, at the top of the signed-in
 /// account tab.
 ///
-/// The card carries who is signed in and where the account stands; what it
-/// says underneath — the days left, or the way out of having none — is the
-/// caller's [body], because that is where the three states differ.
-class PremiumPassCard extends StatefulWidget {
+/// It is built like a ticket rather than lit like a poster: the plan and who
+/// holds it above, and — on a live pass — a stub below a perforation, with
+/// notches cut into the card's sides, holding what the pass is read for. No
+/// glow, no rings, no light passing over it: the colour of the rim and the
+/// word beside the plan say where the account stands.
+///
+/// What a pass with no live subscription says, and the way out of it, is the
+/// caller's [body].
+class PremiumPassCard extends StatelessWidget {
   const PremiumPassCard({
     super.key,
     required this.tone,
     required this.planLabel,
     required this.username,
     this.email,
-    required this.body,
+    this.body,
+    this.stub = const [],
     this.statusLabel,
     this.tierLabel,
     this.isBusy = false,
@@ -48,236 +71,193 @@ class PremiumPassCard extends StatefulWidget {
 
   final PremiumPassTone tone;
 
-  /// The plan, as the corner label: Premium, or Basic.
+  /// The plan, beside the crown: Premium, or Basic.
   final String planLabel;
   final String username;
 
   /// Shown under [username] when the server sent one and it is not the same
   /// text as the username.
   final String? email;
-  final Widget body;
 
-  /// The live chip opposite the plan, with its dot.
+  /// Under the holder, for what the pass says beyond who holds it.
+  final Widget? body;
+
+  /// The readings on the stub, side by side. None, and the pass has no stub.
+  final List<PremiumPassStat> stub;
+
+  /// Where the account stands, opposite the plan.
   final String? statusLabel;
 
   /// A plain tag opposite the plan, for a pass with no live status.
   final String? tierLabel;
 
-  /// Shows a spinner in the chip's place while the account is being re-read.
+  /// Shows a spinner in the status's place while the account is re-read.
   final bool isBusy;
 
   @override
-  State<PremiumPassCard> createState() => _PremiumPassCardState();
-}
+  Widget build(BuildContext context) {
+    final palette = PremiumPalette.of(context);
+    // Letter-spacing pulls Persian's joined letters apart, so the tracked
+    // plan label is a Latin-script treatment only.
+    final tracked = Localizations.localeOf(context).languageCode != 'fa';
+    final hue = switch (tone) {
+      PremiumPassTone.entitled => palette.accent,
+      PremiumPassTone.lapsed => palette.danger,
+      PremiumPassTone.open => palette.inkMuted,
+    };
+    final hasStub = stub.isNotEmpty;
+    final radius = AppLayout.premiumPassRadius.r;
+    final notch = AppLayout.gap10.w;
+    final rim = tone == PremiumPassTone.open
+        ? palette.inkLineStrong
+        : hue.withValues(alpha: 0.35);
+    final dash = AppLayout.premiumPassDash.w;
+    final gap = AppLayout.premiumPassDashGap.w;
 
-class _PremiumPassCardState extends State<PremiumPassCard>
-    with SingleTickerProviderStateMixin {
-  /// Made in [initState] rather than on first use: a pass that never shines
-  /// would otherwise first touch it in [dispose], and creating its ticker on a
-  /// card already being taken down looks up an ancestor that is gone.
-  late final AnimationController _sheen;
+    final top = Padding(
+      padding: EdgeInsets.all(AppLayout.premiumPassPad.w),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Header(
+            planLabel: planLabel,
+            tracked: tracked,
+            hue: hue,
+            tone: tone,
+            statusLabel: statusLabel,
+            tierLabel: tierLabel,
+            isBusy: isBusy,
+          ),
+          SizedBox(height: AppLayout.gap18.h),
+          _Holder(username: username, email: email, hue: hue),
+          ?body,
+        ],
+      ),
+    );
 
-  /// Starts each pass of light. A timer between finite sweeps rather than a
-  /// repeating controller, so the card is at rest between them and a test
-  /// that waits for the screen to settle is not waiting forever.
-  Timer? _sheenTimer;
+    final face = _PassPiece(
+      shape: _PassShape(
+        part: hasStub ? _PassPart.top : _PassPart.whole,
+        radius: radius,
+        notch: notch,
+      ),
+      fill: tone == PremiumPassTone.open
+          ? palette.inkSurface
+          : Color.alphaBlend(
+              hue.withValues(alpha: 0.10),
+              palette.inkSurfaceRaised,
+            ),
+      rim: rim,
+      dashed: tone == PremiumPassTone.open,
+      dash: dash,
+      gap: gap,
+      child: top,
+    );
+    if (!hasStub) return face;
 
-  /// Whether the card is its own artwork rather than a surface of the page:
-  /// the live pass in blue and the lapsed one in red, navy and near-black on
-  /// a dark page and the accent's own tones on a light one.
-  bool get _isArtwork => widget.tone != PremiumPassTone.open;
-
-  /// Whether the page is light, which the artwork is drawn brighter on.
-  bool get _onLightPage => PremiumPalette.of(context).onLightPage;
-
-  /// What everything drawn on the artwork reads: the dark palette on the
-  /// night pass, and the white inks of [PremiumPalette.passDayInk] on the day
-  /// one.
-  AppPalette get _artworkInk =>
-      _onLightPage ? PremiumPalette.passDayInk : AppPalette.dark;
-
-  /// The tint of the captions on the artwork.
-  Color get _caption =>
-      _onLightPage ? PremiumPalette.passDayCaption : PremiumPalette.accentInk;
-
-  /// The palette the card's helpers draw in: the artwork's ink on a pass that
-  /// is artwork, so it reads on it whichever theme the page is in, and the
-  /// page's own on an open pass.
-  PremiumPalette get palette =>
-      _isArtwork ? PremiumPalette(_artworkInk) : PremiumPalette.of(context);
-
-  @override
-  void initState() {
-    super.initState();
-    _sheen = AnimationController(
-      vsync: this,
-      duration: PremiumPalette.sheenSweep,
+    // Two pieces, each cutting its half of the notches, so each takes the
+    // height its own contents ask for: the stub grows with the reader's text
+    // size rather than overflowing a fixed one.
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        face,
+        _PassPiece(
+          shape: _PassShape(part: _PassPart.stub, radius: radius, notch: notch),
+          fill: Color.alphaBlend(
+            hue.withValues(alpha: 0.05),
+            palette.inkSurface,
+          ),
+          rim: rim,
+          perforation: palette.inkLineStrong,
+          dash: dash,
+          gap: gap,
+          child: _Stub(stats: stub),
+        ),
+      ],
     );
   }
+}
+
+/// The plan beside its crown, and where the account stands opposite it.
+class _Header extends StatelessWidget {
+  const _Header({
+    required this.planLabel,
+    required this.tracked,
+    required this.hue,
+    required this.tone,
+    required this.statusLabel,
+    required this.tierLabel,
+    required this.isBusy,
+  });
+
+  final String planLabel;
+  final bool tracked;
+  final Color hue;
+  final PremiumPassTone tone;
+  final String? statusLabel;
+  final String? tierLabel;
+  final bool isBusy;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _syncSheen();
-  }
+  Widget build(BuildContext context) {
+    final palette = PremiumPalette.of(context);
+    final Widget? resting = statusLabel != null
+        ? _Status(
+            label: statusLabel!,
+            colour: tone == PremiumPassTone.entitled ? palette.good : hue,
+            icon: tone == PremiumPassTone.entitled
+                ? Iconsax.verify
+                : Iconsax.info_circle,
+          )
+        : tierLabel != null
+        ? _TierTag(label: tierLabel!, tracked: tracked)
+        : null;
 
-  @override
-  void didUpdateWidget(PremiumPassCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _syncSheen();
-  }
-
-  /// Only the entitled pass shines, and never for a reader who has asked the
-  /// system for less motion.
-  void _syncSheen() {
-    final animate =
-        widget.tone == PremiumPassTone.entitled &&
-        !MediaQuery.disableAnimationsOf(context);
-    if (animate && _sheenTimer == null) {
-      _sheen.forward(from: 0);
-      _sheenTimer = Timer.periodic(PremiumPalette.sheenCycle, (_) {
-        if (mounted) _sheen.forward(from: 0);
-      });
-    } else if (!animate && _sheenTimer != null) {
-      _sheenTimer?.cancel();
-      _sheenTimer = null;
-      _sheen.stop();
-      _sheen.value = 0;
-    }
-  }
-
-  @override
-  void dispose() {
-    _sheenTimer?.cancel();
-    _sheen.dispose();
-    super.dispose();
-  }
-
-  BoxDecoration _frame(BorderRadius radius) => switch (widget.tone) {
-    PremiumPassTone.entitled => BoxDecoration(
-      borderRadius: radius,
-      gradient: RadialGradient(
-        center: AlignmentDirectional.topEnd,
-        radius: 1.4,
-        colors: _onLightPage
-            ? PremiumPalette.passEntitledDay
-            : PremiumPalette.passEntitled,
-        stops: PremiumPalette.passStops,
-      ),
-      border: Border.all(
-        color: palette.accent.withValues(alpha: PremiumPalette.passRimAlpha),
-      ),
-    ),
-    PremiumPassTone.lapsed => BoxDecoration(
-      borderRadius: radius,
-      gradient: RadialGradient(
-        center: AlignmentDirectional.topEnd,
-        radius: 1.4,
-        colors: _onLightPage
-            ? PremiumPalette.passLapsedDay
-            : PremiumPalette.passLapsed,
-        stops: PremiumPalette.passStops,
-      ),
-      border: Border.all(
-        color: palette.danger.withValues(alpha: PremiumPalette.passRimAlpha),
-      ),
-    ),
-    PremiumPassTone.open => BoxDecoration(
-      borderRadius: radius,
-      color: palette.inkSurface,
-    ),
-  };
-
-  List<Color> get _rings => switch (widget.tone) {
-    PremiumPassTone.entitled => [
-      for (final alpha in PremiumPalette.passRingAlphas)
-        palette.accent.withValues(alpha: alpha),
-    ],
-    PremiumPassTone.lapsed => [
-      for (final alpha in PremiumPalette.passRingAlphas)
-        palette.danger.withValues(alpha: alpha),
-    ],
-    PremiumPassTone.open => [
-      for (final _ in PremiumPalette.passRingAlphas)
-        PremiumPalette.passRingQuiet,
-    ],
-  };
-
-  Color get _labelColour => switch (widget.tone) {
-    PremiumPassTone.entitled => _caption.withValues(
-      alpha: PremiumPalette.passLabelAlpha,
-    ),
-    PremiumPassTone.lapsed => palette.danger,
-    PremiumPassTone.open => palette.inkFaint,
-  };
-
-  Color get _chipColour => switch (widget.tone) {
-    PremiumPassTone.entitled => palette.good,
-    PremiumPassTone.lapsed => palette.danger,
-    PremiumPassTone.open => palette.inkMuted,
-  };
-
-  /// What sits opposite the plan while nothing is loading.
-  Widget? _restingTrailing(bool tracked) {
-    if (widget.statusLabel != null) {
-      return _StatusChip(label: widget.statusLabel!, colour: _chipColour);
-    }
-    if (widget.tierLabel != null) {
-      return _TierTag(label: widget.tierLabel!, tracked: tracked);
-    }
-    return null;
-  }
-
-  Widget _topRow(bool tracked) {
     final Widget? trailing;
-    if (widget.isBusy) {
-      // The spinner is shorter than the chip it stands in for, and the row
-      // takes its height from whichever is there — so swapping one for the
-      // other lifted everything under it by the difference. The chip stays
-      // in the layout, unseen, to hold the row at its resting height; with
-      // no chip to hold it, an empty one stands in.
-      final holder =
-          _restingTrailing(tracked) ??
-          _StatusChip(label: '', colour: _chipColour);
+    if (isBusy) {
+      // Held at the resting status's size, so nothing under it moves while
+      // the account is re-read.
       trailing = Stack(
         alignment: AlignmentDirectional.centerEnd,
         children: [
-          Visibility(
-            visible: false,
-            maintainSize: true,
-            maintainAnimation: true,
-            maintainState: true,
-            child: holder,
-          ),
+          if (resting != null)
+            Visibility(
+              visible: false,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: resting,
+            ),
           SizedBox.square(
             dimension: AppLayout.premiumPassSpinner.sp,
-            child: CircularProgressIndicator(
-              strokeWidth: 2,
-              color: _chipColour,
-            ),
+            child: CircularProgressIndicator(strokeWidth: 2, color: hue),
           ),
         ],
       );
     } else {
-      trailing = _restingTrailing(tracked);
+      trailing = resting;
     }
 
     return Row(
       children: [
+        Icon(Iconsax.crown_1_copy, size: AppLayout.gap16.sp, color: hue),
+        SizedBox(width: AppLayout.gap6.w),
         Expanded(
           // A plan name is a word, so the body face like the plan badge in
           // the app bar; the mono face is kept for the username below.
           child: Text(
-            tracked ? widget.planLabel.toUpperCase() : widget.planLabel,
+            tracked ? planLabel.toUpperCase() : planLabel,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: AppLayout.premiumPassLabel.sp,
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w700,
               letterSpacing: tracked
                   ? AppLayout.premiumPassLabelTracking
                   : null,
-              color: _labelColour,
+              color: hue,
             ),
           ),
         ),
@@ -285,27 +265,61 @@ class _PremiumPassCardState extends State<PremiumPassCard>
       ],
     );
   }
+}
 
-  Widget _user() {
-    final email = widget.email?.trim();
+/// Who holds the pass: their initial in a tile of the pass's hue, the
+/// username, and the email when it says something the username does not.
+class _Holder extends StatelessWidget {
+  const _Holder({
+    required this.username,
+    required this.email,
+    required this.hue,
+  });
+
+  final String username;
+  final String? email;
+  final Color hue;
+
+  @override
+  Widget build(BuildContext context) {
+    final palette = PremiumPalette.of(context);
+    final email = this.email?.trim();
     final showEmail =
-        email != null && email.isNotEmpty && email != widget.username.trim();
+        email != null && email.isNotEmpty && email != username.trim();
+    final initial = username.trim().isEmpty
+        ? '?'
+        : username.trim().characters.first.toUpperCase();
+    final tile = AppLayout.gap44.w;
 
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(
-          Iconsax.user,
-          size: AppLayout.premiumPassUserGlyph.sp,
-          color: palette.inkText,
+        Container(
+          width: tile,
+          height: tile,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: hue.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(AppLayout.gap12.r),
+            border: Border.all(color: hue.withValues(alpha: 0.25)),
+          ),
+          child: Text(
+            initial,
+            textDirection: TextDirection.ltr,
+            style: TextStyle(
+              fontFamily: displayFamilyOf(context),
+              fontSize: AppLayout.text4xl.sp,
+              fontWeight: FontWeight.w600,
+              color: hue,
+            ),
+          ),
         ),
-        SizedBox(width: AppLayout.premiumPassUserGap.w),
-        Flexible(
+        SizedBox(width: AppLayout.gap12.w),
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                widget.username,
+                username,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 // A username reads left to right in every locale.
@@ -313,11 +327,12 @@ class _PremiumPassCardState extends State<PremiumPassCard>
                 style: TextStyle(
                   fontFamily: monoFamilyOf(context),
                   fontSize: AppLayout.premiumPassUser.sp,
+                  fontWeight: FontWeight.w600,
                   color: palette.inkText,
                 ),
               ),
               if (showEmail) ...[
-                SizedBox(height: AppLayout.gap4.h),
+                SizedBox(height: AppLayout.gap3.h),
                 Text(
                   _passEmailDisplay(email),
                   maxLines: 1,
@@ -336,197 +351,340 @@ class _PremiumPassCardState extends State<PremiumPassCard>
       ],
     );
   }
+}
+
+/// The stub under the perforation: its readings side by side, a hairline
+/// between each.
+class _Stub extends StatelessWidget {
+  const _Stub({required this.stats});
+
+  final List<PremiumPassStat> stats;
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(AppLayout.premiumPassRadius.r);
-    final rings = AppLayout.premiumPassRings.w;
-    // Letter-spacing pulls Persian's joined letters apart, so the tracked
-    // corner label is a Latin-script treatment only.
-    final tracked = Localizations.localeOf(context).languageCode != 'fa';
-    final userGap = SizedBox(height: AppLayout.premiumPassUserTopGap.h);
-
-    // The live pass spreads its three parts down the card; the others keep
-    // the account and its message together at the foot.
-    final children = widget.tone == PremiumPassTone.entitled
-        ? [
-            _topRow(tracked),
-            Padding(
-              padding: EdgeInsets.only(top: AppLayout.premiumPassUserTopGap.h),
-              child: _user(),
-            ),
-            Padding(
-              padding: EdgeInsets.only(
-                top: AppLayout.premiumPassBottomTopGap.h,
-              ),
-              child: widget.body,
-            ),
-          ]
-        : [
-            _topRow(tracked),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [userGap, _user(), widget.body],
-            ),
-          ];
-
-    final content = ConstrainedBox(
-      constraints: BoxConstraints(minHeight: AppLayout.premiumPassMinHeight.h),
-      child: Padding(
-        padding: EdgeInsets.all(AppLayout.premiumPassPad.w),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    final palette = PremiumPalette.of(context);
+    return Padding(
+      padding: EdgeInsets.symmetric(
+        horizontal: AppLayout.premiumPassPad.w,
+        vertical: AppLayout.gap14.h,
+      ),
+      child: IntrinsicHeight(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: children,
-        ),
-      ),
-    );
-
-    final card = DecoratedBox(
-      decoration: _frame(radius),
-      child: ClipRRect(
-        borderRadius: radius,
-        child: CustomPaint(
-          foregroundPainter: widget.tone == PremiumPassTone.open
-              ? PremiumDashedRimPainter(
-                  colour: palette.inkLineStrong,
-                  radius: AppLayout.premiumPassRadius.r,
-                  dash: AppLayout.premiumPassDash.w,
-                  gap: AppLayout.premiumPassDashGap.w,
-                )
-              : null,
-          child: Stack(
-            children: [
-              PositionedDirectional(
-                top: -AppLayout.premiumPassRingsInset.w,
-                end: -AppLayout.premiumPassRingsInset.w,
-                width: rings,
-                height: rings,
-                child: IgnorePointer(
-                  child: CustomPaint(painter: _RingsPainter(colours: _rings)),
+          children: [
+            for (final (index, stat) in stats.indexed) ...[
+              if (index > 0)
+                Container(
+                  width: 1,
+                  margin: EdgeInsets.symmetric(horizontal: AppLayout.gap16.w),
+                  color: palette.inkLine,
                 ),
-              ),
-              if (widget.tone == PremiumPassTone.entitled)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: AnimatedBuilder(
-                      animation: _sheen,
-                      builder: (context, _) {
-                        final sweep = Curves.easeInOut.transform(_sheen.value);
-                        return DecoratedBox(
-                          decoration: BoxDecoration(
-                            gradient: LinearGradient(
-                              begin: const Alignment(-1, -0.47),
-                              end: const Alignment(1, 0.47),
-                              colors: [
-                                Colors.transparent,
-                                PremiumPalette.sheenLight.withValues(
-                                  alpha: PremiumPalette.passSheenAlpha,
-                                ),
-                                Colors.transparent,
-                              ],
-                              stops: const [0.3, 0.45, 0.6],
-                              transform: _Slide(1.2 - 2.4 * sweep),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
-                  ),
-                ),
-              content,
+              Expanded(child: _StatCell(stat: stat)),
             ],
-          ),
+          ],
         ),
       ),
-    );
-
-    if (!_isArtwork) return card;
-
-    // Everything drawn on the artwork — the chip, the tier tag, whatever the
-    // caller puts in the body — reads the artwork's ink, as the card does.
-    return Theme(
-      data: Theme.of(context).copyWith(extensions: [_artworkInk]),
-      child: PremiumPassCaption(colour: _caption, child: card),
     );
   }
 }
 
-/// The tint of the captions on a pass's artwork, for whatever the caller
-/// puts in its body: pale blue on the night pass, near-white on the day one,
-/// where pale blue sinks into the card.
-class PremiumPassCaption extends InheritedWidget {
-  const PremiumPassCaption({
-    super.key,
-    required this.colour,
-    required super.child,
-  });
+class _StatCell extends StatelessWidget {
+  const _StatCell({required this.stat});
 
-  final Color colour;
-
-  /// The caption tint of the pass around [context], or the night pass's
-  /// outside of one.
-  static Color of(BuildContext context) =>
-      context
-          .dependOnInheritedWidgetOfExactType<PremiumPassCaption>()
-          ?.colour ??
-      PremiumPalette.accentInk;
+  final PremiumPassStat stat;
 
   @override
-  bool updateShouldNotify(PremiumPassCaption oldWidget) =>
-      oldWidget.colour != colour;
+  Widget build(BuildContext context) {
+    final palette = PremiumPalette.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          stat.label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: AppLayout.textMd.sp,
+            fontWeight: FontWeight.w500,
+            color: palette.inkMuted,
+          ),
+        ),
+        SizedBox(height: AppLayout.gap4.h),
+        Text(
+          stat.value,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: stat.figure
+              ? TextStyle(
+                  fontFamily: displayFamilyOf(context),
+                  fontSize: AppLayout.text6xl.sp,
+                  fontWeight: FontWeight.w600,
+                  height: 1,
+                  color: stat.colour ?? palette.inkText,
+                )
+              : TextStyle(
+                  fontFamily: monoFamilyOf(context),
+                  fontSize: AppLayout.premiumPassDate.sp,
+                  fontWeight: FontWeight.w500,
+                  color: stat.colour ?? palette.inkText,
+                ),
+        ),
+      ],
+    );
+  }
 }
 
-/// The pill opposite the plan: a dot and a word, in the state's colour.
-///
-/// The dot used to breathe a ring out round itself on a live subscription.
-/// That was a glow, and on this app only the dial casts one; the chip's
-/// colour and word already say the subscription is live.
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.label, required this.colour});
+/// Where the account stands, as a glyph and a word in the state's colour.
+class _Status extends StatelessWidget {
+  const _Status({
+    required this.label,
+    required this.colour,
+    required this.icon,
+  });
 
   final String label;
   final Color colour;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
-    final dot = AppLayout.premiumPassDot.w;
-
-    return Container(
-      padding: EdgeInsetsDirectional.fromSTEB(
-        AppLayout.premiumPassChipPadStart.w,
-        AppLayout.premiumPassChipPadV.h,
-        AppLayout.premiumPassChipPadEnd.w,
-        AppLayout.premiumPassChipPadV.h,
-      ),
-      decoration: BoxDecoration(
-        color: colour.withValues(alpha: PremiumPalette.chipFillAlpha),
-        borderRadius: BorderRadius.circular(AppLayout.radiusPill.r),
-        border: Border.all(
-          color: colour.withValues(alpha: PremiumPalette.chipRimAlpha),
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: AppLayout.gap14.sp, color: colour),
+        SizedBox(width: AppLayout.gap4.w),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: AppLayout.premiumPassChipLabel.sp,
+            fontWeight: FontWeight.w600,
+            color: colour,
+          ),
         ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: dot,
-            height: dot,
-            decoration: BoxDecoration(color: colour, shape: BoxShape.circle),
-          ),
-          SizedBox(width: AppLayout.premiumPassDotGap.w),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: AppLayout.premiumPassChipLabel.sp,
-              fontWeight: FontWeight.w500,
-              color: colour,
-            ),
-          ),
-        ],
+      ],
+    );
+  }
+}
+
+/// Which piece of the pass a shape outlines.
+enum _PassPart {
+  /// A pass with no stub: one rounded card.
+  whole,
+
+  /// Above the perforation: rounded at the top, a half notch cut into each
+  /// bottom corner.
+  top,
+
+  /// Below it: a half notch cut into each top corner, rounded at the bottom.
+  stub,
+}
+
+/// A piece of the pass's outline: [fill] is the closed shape it is clipped
+/// to, and [rim] the line drawn round it, open across the perforation so the
+/// two pieces meet without a solid seam.
+class _PassShape {
+  const _PassShape({
+    required this.part,
+    required this.radius,
+    required this.notch,
+  });
+
+  final _PassPart part;
+  final double radius;
+  final double notch;
+
+  Path fill(Size size) => _trace(Offset.zero & size, closed: true);
+
+  Path rim(Size size, double inset) =>
+      _trace((Offset.zero & size).deflate(inset), closed: false);
+
+  Path _trace(Rect b, {required bool closed}) {
+    final r = Radius.circular(radius);
+    final n = Radius.circular(notch);
+    switch (part) {
+      case _PassPart.whole:
+        return Path()..addRRect(RRect.fromRectAndRadius(b, r));
+      case _PassPart.top:
+        // From the left notch round the top to the right one; the bottom
+        // edge between them is the perforation.
+        final path = Path()
+          ..moveTo(b.left + notch, b.bottom)
+          ..arcToPoint(
+            Offset(b.left, b.bottom - notch),
+            radius: n,
+            clockwise: false,
+          )
+          ..lineTo(b.left, b.top + radius)
+          ..arcToPoint(Offset(b.left + radius, b.top), radius: r)
+          ..lineTo(b.right - radius, b.top)
+          ..arcToPoint(Offset(b.right, b.top + radius), radius: r)
+          ..lineTo(b.right, b.bottom - notch)
+          ..arcToPoint(
+            Offset(b.right - notch, b.bottom),
+            radius: n,
+            clockwise: false,
+          );
+        if (closed) path.close();
+        return path;
+      case _PassPart.stub:
+        // From the right notch round the bottom to the left one; the top
+        // edge between them is the perforation.
+        final path = Path()
+          ..moveTo(b.right - notch, b.top)
+          ..arcToPoint(
+            Offset(b.right, b.top + notch),
+            radius: n,
+            clockwise: false,
+          )
+          ..lineTo(b.right, b.bottom - radius)
+          ..arcToPoint(Offset(b.right - radius, b.bottom), radius: r)
+          ..lineTo(b.left + radius, b.bottom)
+          ..arcToPoint(Offset(b.left, b.bottom - radius), radius: r)
+          ..lineTo(b.left, b.top + notch)
+          ..arcToPoint(
+            Offset(b.left + notch, b.top),
+            radius: n,
+            clockwise: false,
+          );
+        if (closed) path.close();
+        return path;
+    }
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is _PassShape &&
+      other.part == part &&
+      other.radius == radius &&
+      other.notch == notch;
+
+  @override
+  int get hashCode => Object.hash(part, radius, notch);
+}
+
+/// One piece of the pass: clipped to its shape, filled, rimmed, and — the
+/// stub — perforated along its top.
+class _PassPiece extends StatelessWidget {
+  const _PassPiece({
+    required this.shape,
+    required this.fill,
+    required this.rim,
+    required this.dash,
+    required this.gap,
+    required this.child,
+    this.dashed = false,
+    this.perforation,
+  });
+
+  final _PassShape shape;
+  final Color fill;
+  final Color rim;
+  final bool dashed;
+  final double dash;
+  final double gap;
+
+  /// The dashed line along the piece's top edge, between the notches.
+  final Color? perforation;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipPath(
+      clipper: _PassClipper(shape),
+      child: CustomPaint(
+        painter: _PassPainter(
+          shape: shape,
+          fill: fill,
+          rim: rim,
+          dashed: dashed,
+          dash: dash,
+          gap: gap,
+          perforation: perforation,
+        ),
+        child: child,
       ),
     );
   }
+}
+
+class _PassClipper extends CustomClipper<Path> {
+  const _PassClipper(this.shape);
+
+  final _PassShape shape;
+
+  @override
+  Path getClip(Size size) => shape.fill(size);
+
+  @override
+  bool shouldReclip(_PassClipper oldClipper) => oldClipper.shape != shape;
+}
+
+class _PassPainter extends CustomPainter {
+  const _PassPainter({
+    required this.shape,
+    required this.fill,
+    required this.rim,
+    required this.dashed,
+    required this.dash,
+    required this.gap,
+    required this.perforation,
+  });
+
+  final _PassShape shape;
+  final Color fill;
+  final Color rim;
+  final bool dashed;
+  final double dash;
+  final double gap;
+  final Color? perforation;
+
+  static const _stroke = 1.0;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(Offset.zero & size, Paint()..color = fill);
+
+    final perforation = this.perforation;
+    if (perforation != null) {
+      final line = Paint()
+        ..color = perforation
+        ..strokeWidth = _stroke;
+      final to = size.width - shape.notch - gap;
+      for (var x = shape.notch + gap; x < to; x += dash + gap) {
+        canvas.drawLine(Offset(x, 0), Offset(math.min(x + dash, to), 0), line);
+      }
+    }
+
+    final outline = shape.rim(size, _stroke / 2);
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = _stroke
+      ..color = rim;
+    if (!dashed) {
+      canvas.drawPath(outline, paint);
+      return;
+    }
+    for (final metric in outline.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        final end = math.min(distance + dash, metric.length);
+        canvas.drawPath(metric.extractPath(distance, end), paint);
+        distance = end + gap;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_PassPainter old) =>
+      old.shape != shape ||
+      old.fill != fill ||
+      old.rim != rim ||
+      old.dashed != dashed ||
+      old.dash != dash ||
+      old.gap != gap ||
+      old.perforation != perforation;
 }
 
 /// A plain outlined tag, for the plan a pass with no subscription is on.
@@ -557,53 +715,6 @@ class _TierTag extends StatelessWidget {
         ),
       ),
     );
-  }
-}
-
-/// Moves a gradient sideways by [offset] widths of its box.
-class _Slide extends GradientTransform {
-  const _Slide(this.offset);
-
-  final double offset;
-
-  @override
-  Matrix4 transform(Rect bounds, {TextDirection? textDirection}) =>
-      Matrix4.translationValues(bounds.width * offset, 0, 0);
-}
-
-/// Concentric rings in the pass's corner, one colour each, outermost first.
-class _RingsPainter extends CustomPainter {
-  const _RingsPainter({required this.colours});
-
-  final List<Color> colours;
-
-  /// Each ring sits this share of the outer radius inside the last.
-  static const _step = 26 / 110;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final centre = size.center(Offset.zero);
-    final outer = size.shortestSide / 2;
-
-    for (final (ring, colour) in colours.indexed) {
-      final paint = Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1
-        ..color = colour;
-      canvas.drawCircle(centre, outer * (1 - _step * ring), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_RingsPainter oldDelegate) =>
-      !_sameColours(oldDelegate.colours, colours);
-
-  static bool _sameColours(List<Color> a, List<Color> b) {
-    if (a.length != b.length) return false;
-    for (var index = 0; index < a.length; index++) {
-      if (a[index] != b[index]) return false;
-    }
-    return true;
   }
 }
 

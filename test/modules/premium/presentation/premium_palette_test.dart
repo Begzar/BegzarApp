@@ -1,6 +1,5 @@
 import 'package:begzar/core/theme/app_palette.dart';
 import 'package:begzar/modules/premium/presentation/premium_palette.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -11,10 +10,6 @@ void main() {
     test("should read the account tab's ground from the core palette", () {
       expect(palette.pageInk, core.page);
       expect(palette.inkText, core.text);
-    });
-
-    test('should keep the pass card navy in either theme', () {
-      expect(PremiumPalette.passEntitled.first, const Color(0xFF123A6B));
     });
 
     test('should paint a lapsed renewal in the warning ink', () {

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:begzar/modules/premium/presentation/controllers/premium_notifier.dart';
+import 'package:begzar/modules/premium/presentation/states/premium_state.dart';
 import 'package:begzar/modules/scratchpad/data/repositories/scratchpad_repository.dart';
 import 'package:begzar/modules/scratchpad/di/scratchpad_providers.dart';
 import 'package:begzar/modules/scratchpad/domain/chain_rules.dart';
@@ -25,6 +26,7 @@ class ScratchpadNotifier extends Notifier<ScratchpadProfile> {
 
   late ScratchpadRepository _repository;
   late Future<void> _loaded;
+  bool _isLoaded = false;
   bool _touched = false;
   bool _stored = false;
   Timer? _saveTimer;
@@ -48,11 +50,11 @@ class ScratchpadNotifier extends Notifier<ScratchpadProfile> {
       if (pending != null) unawaited(_repository.save(pending));
     });
     final premium = ref.read(premiumProvider.notifier);
-    ref.listen<bool>(
-      premiumProvider.select((s) => s.isEntitled),
-      (_, entitled) => _followAccount(entitled),
-    );
-    _loaded = Future.wait([_load(), premium.ensureRestored()]);
+    ref.listen<PremiumState>(premiumProvider, _followPremium);
+    _loaded = Future.wait([
+      _load(),
+      premium.ensureRestored(),
+    ]).whenComplete(() => _isLoaded = true);
     return _examples(enabled: !ref.read(premiumProvider).isEntitled);
   }
 
@@ -76,6 +78,38 @@ class ScratchpadNotifier extends Notifier<ScratchpadProfile> {
     ],
   );
 
+  /// A sign-in to an account with a subscription switches Scratchpad off, so
+  /// a subscriber connects to the servers they pay for; a sign-out switches it
+  /// back on, since without the subscription it is how the app connects. Both
+  /// happen whatever the user chose before. Anything else that moves the
+  /// entitlement — the stored session landing at launch, a subscription
+  /// lapsing or renewed — moves only the default ([_followAccount]).
+  void _followPremium(PremiumState? previous, PremiumState next) {
+    final signedIn = previous is PremiumSignedOut && next is PremiumSignedIn;
+    final signedOut =
+        (previous is PremiumSignedIn || previous is PremiumSigningOut) &&
+        next is PremiumSignedOut;
+    if (signedIn && next.isEntitled) {
+      unawaited(_afterLoad(() => _set(state.copyWith(enabled: false))));
+    } else if (signedOut) {
+      // Refused, and left off, when there is no chain it could run.
+      unawaited(
+        _afterLoad(
+          () => _setKeepingARunnableChain(state.copyWith(enabled: true)),
+        ),
+      );
+    } else if ((previous?.isEntitled ?? false) != next.isEntitled) {
+      _followAccount(next.isEntitled);
+    }
+  }
+
+  /// Runs [apply] once the stored profile has been read, so it changes the
+  /// user's profile rather than a default the read would then replace.
+  Future<void> _afterLoad(void Function() apply) async {
+    if (!_isLoaded) await _loaded;
+    if (ref.mounted) apply();
+  }
+
   /// The default is on without a subscription and off with one, for as long
   /// as it is the default.
   void _followAccount(bool entitled) {
@@ -88,7 +122,8 @@ class ScratchpadNotifier extends Notifier<ScratchpadProfile> {
     // An edit made before storage answered wins over what it returns.
     if (!ref.mounted || _touched || stored == null) return;
     _stored = true;
-    state = stored;
+    // A chain being created is not stored, so it outlives the read.
+    state = stored.withDraft(state.draft);
   }
 
   /// Completes once the stored profile has been read and the account's
@@ -108,12 +143,7 @@ class ScratchpadNotifier extends Notifier<ScratchpadProfile> {
     });
   }
 
-  ScratchpadChain? chain(String id) {
-    for (final c in state.chains) {
-      if (c.id == id) return c;
-    }
-    return null;
-  }
+  ScratchpadChain? chain(String id) => state.chainById(id);
 
   /// Applies [next] unless it would leave Scratchpad on with no chain it can
   /// run (see [keepsRunnableChain]); says whether it did.
@@ -131,11 +161,31 @@ class ScratchpadNotifier extends Notifier<ScratchpadProfile> {
   void setTraffic(TrafficPlan traffic) =>
       _set(state.copyWith(traffic: traffic));
 
-  /// Adds an empty chain at the lowest priority and returns its id.
-  String addChain() {
+  /// Starts a chain the user has yet to confirm, and returns its id. It is
+  /// edited by that id as any chain is, but joins the list only through
+  /// [confirmChain]; [discardChain] drops it. A second start replaces it.
+  String startChain() {
     final chain = ScratchpadChain(id: _id('c'));
-    _set(state.copyWith(chains: [...state.chains, chain]));
+    state = state.withDraft(chain);
     return chain.id;
+  }
+
+  /// Whether [id] is the chain being created.
+  bool isDraft(String id) => state.draft?.id == id;
+
+  /// Adds the chain being created at the lowest priority. False when [id] is
+  /// not that chain, or when it has no hop yet: an empty chain is what the
+  /// confirmation is there to keep out of the list.
+  bool confirmChain(String id) {
+    final draft = state.draft;
+    if (draft == null || draft.id != id || draft.hops.isEmpty) return false;
+    _set(state.withDraft(null).copyWith(chains: [...state.chains, draft]));
+    return true;
+  }
+
+  /// Drops the chain being created, if [id] is it. Nothing was stored.
+  void discardChain(String id) {
+    if (isDraft(id)) state = state.withDraft(null);
   }
 
   /// Removes a chain and returns it with its place, for an undo. Null when
@@ -214,6 +264,12 @@ class ScratchpadNotifier extends Notifier<ScratchpadProfile> {
     ScratchpadChain Function(ScratchpadChain) update, {
     bool guarded = false,
   }) {
+    // The chain being created is in no list yet, so nothing it does can
+    // leave Scratchpad without a chain to run, and nothing is saved.
+    if (state.draft case final draft? when draft.id == id) {
+      state = state.withDraft(update(draft));
+      return true;
+    }
     final next = state.copyWith(
       chains: [for (final c in state.chains) c.id == id ? update(c) : c],
     );

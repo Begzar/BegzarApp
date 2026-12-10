@@ -205,7 +205,7 @@ void main() {
     WidgetTester tester, {
     bool systemProxySupported = false,
     bool appRoutingSupported = false,
-    bool experimentalSupported = false,
+    bool scratchpadSupported = false,
     bool updateAvailable = false,
     List<String> lanAddresses = const [],
   }) async {
@@ -233,9 +233,7 @@ void main() {
           connectionRepositoryProvider.overrideWithValue(connection),
           deviceLanIpsProvider.overrideWith((ref) async => lanAddresses),
           appRoutingSupportedProvider.overrideWithValue(appRoutingSupported),
-          experimentalSupportedProvider.overrideWithValue(
-            experimentalSupported,
-          ),
+          scratchpadSupportedProvider.overrideWithValue(scratchpadSupported),
           settingsRepositoryProvider.overrideWithValue(
             SettingsRepository(
               storage: SettingsStorage(storage: MemoryKeyedStorage()),
@@ -510,17 +508,33 @@ void main() {
     testWidgets('should offer Scratchpad, not Experimental settings', (
       tester,
     ) async {
-      await pumpSettings(tester, experimentalSupported: true);
-      await tester.dragUntilVisible(
-        find.text('Scratchpad'),
-        find.byType(ListView),
-        const Offset(0, -200),
-      );
-      await tester.pumpAndSettle();
+      await pumpSettings(tester, scratchpadSupported: true);
 
       expect(find.text('Scratchpad'), findsOneWidget);
       expect(find.text('Experimental settings'), findsNothing);
       expect(find.text('WARP mode'), findsNothing);
+    });
+
+    // Scratchpad heads the page as a card of its own, above every group,
+    // with no group label of its own.
+    testWidgets('should put the Scratchpad card above every group', (
+      tester,
+    ) async {
+      await pumpSettings(tester, scratchpadSupported: true);
+
+      final card = tester.getTopLeft(find.text('Scratchpad'));
+      final general = tester.getTopLeft(find.text('GENERAL'));
+      expect(card.dy, lessThan(general.dy));
+      expect(find.text('ADVANCED'), findsNothing);
+      expect(find.text('Build your own multi-hop connections'), findsOneWidget);
+    });
+
+    testWidgets('should leave the card out where Scratchpad is not built', (
+      tester,
+    ) async {
+      await pumpSettings(tester);
+
+      expect(find.text('Scratchpad'), findsNothing);
     });
 
     testWidgets('should show the Theme row under Language', (tester) async {

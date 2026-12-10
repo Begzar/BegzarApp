@@ -1,6 +1,7 @@
 import 'package:begzar/modules/ads/presentation/states/post_connect_ad_state.dart';
 import 'package:begzar/core/layout/television.dart';
 import 'package:begzar/core/layout/television_phone_frame.dart';
+import 'package:begzar/core/layout/wide_content_frame.dart';
 import 'dart:async';
 
 import 'package:begzar/core/providers/analytics_provider.dart';
@@ -30,8 +31,10 @@ import 'package:shimmer/shimmer.dart';
 /// Renders post-connect ad and ad-skip warning as overlays (no Navigator routes).
 /// On a TV each layer is drawn in the phone frame the tabs are, so the ad
 /// reads as it does on a phone rather than stretched across a wide screen.
-Widget _framed(bool television, Widget layer) =>
-    television ? TelevisionPhoneFrame(child: layer) : layer;
+/// A wide window keeps it at a phone's width the same way the tabs are.
+Widget _framed(bool television, Widget layer) => television
+    ? TelevisionPhoneFrame(child: layer)
+    : WideContentFrame(child: layer);
 
 /// A layer that takes the remote's focus as it opens, and gives it up to a
 /// layer [covered] over it.

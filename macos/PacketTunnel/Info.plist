@@ -2,12 +2,25 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>NSExtension</key>
+	<!-- A system extension, so a Developer ID build can carry the tunnel:
+	     Apple allows a Network Extension app extension only in the Mac App
+	     Store. The Mach service name must start with one of the extension's
+	     app groups. -->
+	<key>NSSystemExtensionUsageDescription</key>
+	<string>Begzar VPN uses a network extension to route your traffic through the VPN while you are connected.</string>
+	<key>NetworkExtension</key>
 	<dict>
-		<key>NSExtensionPointIdentifier</key>
-		<string>com.apple.networkextension.packet-tunnel</string>
-		<key>NSExtensionPrincipalClass</key>
-		<string>$(PRODUCT_MODULE_NAME).PacketTunnelProvider</string>
+		<key>NEMachServiceName</key>
+		<string>$(TeamIdentifierPrefix)cloud.begzar.begzarvpn.Network</string>
+		<key>NEProviderClasses</key>
+		<dict>
+			<key>com.apple.networkextension.packet-tunnel</key>
+			<string>$(PRODUCT_MODULE_NAME).PacketTunnelProvider</string>
+		</dict>
 	</dict>
+	<!-- Where the tunnel keeps its work directory. A system extension runs as
+	     root, so this is root's container for the group, not the user's. -->
+	<key>BegzarAppGroup</key>
+	<string>$(TeamIdentifierPrefix)cloud.begzar.begzarvpn</string>
 </dict>
 </plist>

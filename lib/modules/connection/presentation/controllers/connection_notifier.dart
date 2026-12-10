@@ -187,8 +187,22 @@ class ConnectionNotifier extends Notifier<ConnectionEntity> {
   /// and the helper's lease then both report it. No session length is handed
   /// over, because the user did not end this one. A disconnect that fails is
   /// only logged; what the user needs to hear is that the tunnel stopped.
+  ///
+  /// With the kill switch on it is held instead, where something still stands
+  /// between the apps and the direct network: the state says blocked, and it
+  /// stays so until the user connects again or disconnects. Only where nothing
+  /// is left to hold — the tunnel was stopped from outside the app, revoked
+  /// for another app's VPN, or the helper went — is it taken down as before.
   Future<void> _endTunnel() async {
     state = state.disconnecting();
+    if (_service.holdsOnDrop) {
+      if (await _service.holdTraffic()) {
+        _log.warn('lost.held');
+        state = state.blocked();
+        return;
+      }
+      _log.warn('lost.nothingToHold');
+    }
     final result = await _service.disconnect();
     if (result case Left(value: final failure)) {
       _log.error('lost.disconnect.failed', {
@@ -197,6 +211,21 @@ class ConnectionNotifier extends Notifier<ConnectionEntity> {
       });
     }
     state = state.failed(UserFacingErrorKeys.tunnelStopped);
+  }
+
+  /// Holds a tunnel that went down underneath a live connection, when the
+  /// kill switch is on, and reports whether it did. Nothing is published
+  /// while it asks, so a connection the user ended meanwhile is left as they
+  /// left it.
+  Future<bool> _holdDrop() async {
+    if (!await _service.holdTraffic()) {
+      _log.warn('reconcile.nothingToHold');
+      return false;
+    }
+    if (!state.isActive) return false;
+    _log.warn('reconcile.held');
+    state = state.blocked();
+    return true;
   }
 
   /// Publishes [connected] for a connect that landed, unless the Windows
@@ -691,6 +720,17 @@ class ConnectionNotifier extends Notifier<ConnectionEntity> {
         return;
       }
 
+      // A hold is left alone for the user to end, unless it ended without
+      // them: there is nothing left to block, so saying blocked would be
+      // the one lie this state can tell.
+      if (state.isBlocked) {
+        if (!await _service.isTrafficHeld()) {
+          _log.trace('reconcile.holdGone');
+          state = state.disconnected();
+        }
+        return;
+      }
+
       final isActive = await _service.isConnectionActive();
       if (isActive &&
           !state.isActive &&
@@ -702,7 +742,16 @@ class ConnectionNotifier extends Notifier<ConnectionEntity> {
         // the helper's tunnel still takes every app's traffic, into a port
         // nothing answers on, and the machine has no network while the app
         // reads disconnected. So that connection ends as a lost tunnel does,
-        // which stops the helper first. Any other is only marked down.
+        // which stops the helper first. With the kill switch, that is exactly
+        // what it keeps, and every other platform's loss is held the same
+        // way; once more asked first, because a single probe can read down
+        // on a tunnel that is not, and a hold costs the user a reconnect.
+        // Any other is only marked down.
+        if (_service.holdsOnDrop) {
+          await Future<void>.delayed(_dropConfirmDelay);
+          if (!state.isActive || await _service.isConnectionActive()) return;
+          if (await _holdDrop()) return;
+        }
         if (_service.connectedThroughHelper) {
           _log.warn('reconcile.tunnelDown');
           await endLostTunnel();
@@ -714,6 +763,35 @@ class ConnectionNotifier extends Notifier<ConnectionEntity> {
     } catch (_) {
       // A failed probe is not evidence the tunnel changed; leave state alone.
     }
+  }
+
+  /// How long a drop is given to prove itself before the kill switch holds
+  /// it. See [reconcileWithNative].
+  static const _dropConfirmDelay = Duration(seconds: 1);
+
+  /// Lets go of a kill-switch hold so a connect can start from it.
+  ///
+  /// The connect asks the server for its configs before it dials. Where the
+  /// hold catches this app's own traffic too — Apple's, which takes every
+  /// route, and the Windows helper's — that request would go nowhere, so the
+  /// hold is taken down first. Elsewhere it stays until the new tunnel
+  /// replaces it, and only the state is moved off blocked.
+  Future<void> releaseHoldForConnect() async {
+    if (!state.isBlocked) return;
+    _log.trace('blocked.reconnect', {
+      'release': _service.holdCatchesOwnTraffic,
+    });
+    if (_service.holdCatchesOwnTraffic) {
+      state = state.disconnecting();
+      final result = await _service.disconnect();
+      if (result case Left(value: final failure)) {
+        _log.error('blocked.release.failed', {
+          'reason': failure.runtimeType,
+          'key': failure.userFacingKey,
+        });
+      }
+    }
+    state = state.disconnected();
   }
 
   /// Measures the round trip through the tunnel.

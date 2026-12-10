@@ -15,6 +15,10 @@ final scratchpadRepositoryProvider = Provider<ScratchpadRepository>(
 
 /// What a chain may hold on this device. A provider, so a test can pin it,
 /// and so the editor and the connect path apply the same limits.
+///
+/// Only iOS is limited: its packet tunnel is an app extension the system
+/// ends at about 50 MB. The macOS tunnel is a system extension, with no such
+/// ceiling.
 final chainLimitsProvider = Provider<ChainLimits>(
   (ref) => !kIsWeb && Platform.isIOS ? ChainLimits.apple : ChainLimits.none,
 );

@@ -198,9 +198,27 @@ class FakeProxyCoreAdapter implements ProxyCoreAdapter {
     String secondaryDnsServer = '',
     AppRouting appRouting = AppRouting.none,
     CustomRoutingRules customRouting = CustomRoutingRules.empty,
+    bool killSwitch = false,
   }) async {
     lastAppRouting = appRouting;
+    lastKillSwitch = killSwitch;
     _start();
+  }
+
+  /// The kill switch the last VPN-mode start was handed.
+  bool? lastKillSwitch;
+
+  /// What [holdTraffic] answers.
+  bool holdResult = false;
+
+  /// How many times traffic was asked to be held.
+  int holdCount = 0;
+
+  @override
+  Future<bool> holdTraffic() async {
+    holdCount++;
+    events.add('engine.hold');
+    return holdResult;
   }
 
   @override
@@ -564,6 +582,7 @@ class FakeConnectionRepository implements ConnectionRepository {
   }) async {
     connectedConfigNames.add(config.name);
     connectOptions.add(options);
+    liveKillSwitch = options.killSwitch;
     await holdDial?.future;
     final scripted = connectResult;
     if (scripted != null) return scripted;
@@ -588,6 +607,7 @@ class FakeConnectionRepository implements ConnectionRepository {
   ) async {
     chainPlans.add(plan);
     connectOptions.add(options);
+    liveKillSwitch = options.killSwitch;
     await holdDial?.future;
     if (chainResults.isNotEmpty) return chainResults.removeAt(0);
     connectionActive = true;
@@ -602,6 +622,8 @@ class FakeConnectionRepository implements ConnectionRepository {
     await holdDisconnect?.future;
     connectedThroughHelper = false;
     helperRunning = false;
+    liveKillSwitch = null;
+    held = false;
     final scripted = disconnectResult;
     if (scripted != null) return scripted;
     connectionActive = false;
@@ -637,6 +659,39 @@ class FakeConnectionRepository implements ConnectionRepository {
 
   @override
   bool get helperLost => connectedThroughHelper && !helperRunning;
+
+  /// Set by a connect from its options and cleared by a disconnect, as the
+  /// real repository keeps it. Settable, for a connection adopted or
+  /// scripted.
+  @override
+  bool? liveKillSwitch;
+
+  /// What [holdTraffic] answers outside the helper. Behind the helper it is
+  /// whether the helper still runs, as in the real repository.
+  bool holdAnswer = true;
+
+  /// Whether a hold was taken and still stands. Mutable, so a test can take
+  /// it away from outside, as Android's notification does.
+  bool held = false;
+
+  /// How many holds were asked for.
+  int holdCount = 0;
+
+  @override
+  Future<bool> holdTraffic() async {
+    holdCount++;
+    held = connectedThroughHelper ? helperRunning : holdAnswer;
+    return held;
+  }
+
+  @override
+  Future<bool> isTrafficHeld() async => held;
+
+  /// What [holdCatchesOwnTraffic] answers.
+  bool catchesOwnTraffic = false;
+
+  @override
+  bool get holdCatchesOwnTraffic => connectedThroughHelper || catchesOwnTraffic;
 
   /// Plays the helper going away on its own, as one that exits or is killed
   /// does: it stops running, the connection reads as down, and the loss is

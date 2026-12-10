@@ -71,6 +71,7 @@ class MainScreenController {
     }
 
     _log.trace('toggle.connect');
+    await _releaseHold();
     return _gatedConnect(_startConnection);
   }
 
@@ -96,14 +97,21 @@ class MainScreenController {
   /// Whether an already-connected tunnel should be dropped first is left to
   /// the list, because that answer depends on which config is active — the one
   /// part of the sequence that is genuinely the list's own.
-  Future<ConnectTapOutcome> connectToConfig(ProxyConfigEntity config) {
+  Future<ConnectTapOutcome> connectToConfig(ProxyConfigEntity config) async {
     final blocked = _blocked();
-    if (blocked != null) return Future.value(blocked);
+    if (blocked != null) return blocked;
 
+    await _releaseHold();
     return _gatedConnect(
       () => _ref.read(connectionProvider.notifier).connect(config),
     );
   }
+
+  /// A connect from a kill-switch hold lets go of it first where the hold
+  /// would also catch the server check the gate makes. See
+  /// [ConnectionNotifier.releaseHoldForConnect].
+  Future<void> _releaseHold() =>
+      _ref.read(connectionProvider.notifier).releaseHoldForConnect();
 
   /// What refuses the ask before anything else about it is decided. Null when
   /// nothing does.
@@ -266,7 +274,7 @@ class MainScreenController {
 
     // Scratchpad, when it is on, replaces quick connect for every account;
     // switched off, nothing below changes.
-    if (_ref.read(experimentalSupportedProvider)) {
+    if (_ref.read(scratchpadSupportedProvider)) {
       final scratchpad = _ref.read(scratchpadProvider.notifier);
       await scratchpad.ensureLoaded();
       final profile = _ref.read(scratchpadProvider);

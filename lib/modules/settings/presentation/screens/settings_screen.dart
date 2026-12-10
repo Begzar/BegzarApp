@@ -13,10 +13,7 @@ import 'package:begzar/modules/app_update/presentation/widgets/update_dot.dart';
 import 'package:begzar/modules/connection/di/connection_providers.dart';
 import 'package:begzar/modules/main/presentation/widgets/home_app_bar.dart';
 import 'package:begzar/modules/main/presentation/widgets/nav_bar.dart';
-import 'package:begzar/modules/scratchpad/di/scratchpad_providers.dart';
-import 'package:begzar/modules/scratchpad/domain/chain_rules.dart';
-import 'package:begzar/modules/scratchpad/presentation/controllers/scratchpad_notifier.dart';
-import 'package:begzar/modules/scratchpad/presentation/screens/scratchpad_screen.dart';
+import 'package:begzar/modules/scratchpad/presentation/widgets/scratchpad_settings_card.dart';
 import 'package:begzar/modules/settings/di/settings_providers.dart';
 import 'package:begzar/modules/settings/domain/entities/app_routing.dart';
 import 'package:begzar/modules/settings/domain/entities/custom_routing_rules.dart';
@@ -75,15 +72,15 @@ class SettingsScreen extends ConsumerWidget {
                       NavBar.clearance.w,
                     ),
                     children: [
+                      if (ref.watch(scratchpadSupportedProvider)) ...[
+                        const ScratchpadSettingsCard(),
+                        SizedBox(height: AppLayout.settingsSectionGap.h),
+                      ],
                       const _GeneralSection(),
                       SizedBox(height: AppLayout.settingsSectionGap.h),
                       _ConnectionSection(preferences: preferences),
                       SizedBox(height: AppLayout.settingsSectionGap.h),
                       const _NetworkSection(),
-                      if (ref.watch(experimentalSupportedProvider)) ...[
-                        SizedBox(height: AppLayout.settingsSectionGap.h),
-                        const _AdvancedSection(),
-                      ],
                       if (installedVersion != null) ...[
                         SizedBox(height: AppLayout.settingsSectionGap.h),
                         _AppSection(
@@ -200,20 +197,26 @@ class _ConnectionSection extends ConsumerWidget {
         onChanged: (mode) =>
             ref.read(settingsProvider.notifier).setConnectionMode(mode),
         options: [
-          SettingsRadioOption(
-            value: ExposureMode.tunnel,
-            title: l10n.connectionModeTunnel,
-            hint: l10n.connectionModeTunnelHint,
-            icon: Iconsax.shield_tick_copy,
-          ),
+          // Linux has no tunnel of its own: its choice is the other two.
+          if (exposure.tunnelSupported)
+            SettingsRadioOption(
+              value: ExposureMode.tunnel,
+              title: l10n.connectionModeTunnel,
+              hint: l10n.connectionModeTunnelHint,
+              icon: Iconsax.shield_tick_copy,
+            ),
           // The two proxy modes keep the glyphs their switches carried
           // before the modes were one choice.
           SettingsRadioOption(
             value: ExposureMode.systemProxy,
             title: l10n.connectionModeSystemProxy,
-            hint: l10n.connectionModeSystemProxyHint(
-              connection.activeHttpProxyPort,
-            ),
+            hint: exposure.tunnelSupported
+                ? l10n.connectionModeSystemProxyHint(
+                    connection.activeHttpProxyPort,
+                  )
+                : l10n.connectionModeSystemProxyHintDesktop(
+                    connection.activeHttpProxyPort,
+                  ),
             icon: Iconsax.cloud_connection_copy,
           ),
           SettingsRadioOption(
@@ -253,6 +256,19 @@ class _ConnectionSection extends ConsumerWidget {
                 ref.read(settingsProvider.notifier).setProxyOnly(value),
           ),
         const SettingsSectionDivider(),
+        _killSwitchTile(context, ref, exposure),
+        // Android's own lockdown covers what the app cannot: a drop while
+        // Begzar is not running at all. Only the system can turn it on.
+        if (Platform.isAndroid && preferences.killSwitch) ...[
+          const SettingsSectionDivider(),
+          SettingsNavTile(
+            icon: Iconsax.shield_security,
+            title: l10n.killSwitchSystemTitle,
+            subtitle: l10n.killSwitchSystemSubtitle,
+            onTap: () => ref.read(connectionServiceProvider).openVpnSettings(),
+          ),
+        ],
+        const SettingsSectionDivider(),
         _bypassLanTile(context, ref, exposure),
         // The addresses only exist while the port is actually shared, so the
         // tile follows the same condition the toggle reports.
@@ -270,6 +286,29 @@ class _ConnectionSection extends ConsumerWidget {
           _appRoutingTile(context, ref, exposure),
         ],
       ],
+    );
+  }
+
+  /// Where no tunnel of the app's own carries the traffic — Linux, and the
+  /// proxy modes — what the switch can hold is the apps that use the proxy,
+  /// and its subtitle says so rather than promising the whole device.
+  Widget _killSwitchTile(
+    BuildContext context,
+    WidgetRef ref,
+    ProxyExposure exposure,
+  ) {
+    final l10n = context.l10n;
+    final throughProxy = !exposure.tunnelSupported || !exposure.tunnel;
+
+    return SettingsSwitchTile(
+      icon: Iconsax.shield_slash_copy,
+      title: l10n.killSwitchTitle,
+      subtitle: throughProxy
+          ? l10n.killSwitchSubtitleProxy
+          : l10n.killSwitchSubtitle,
+      value: preferences.killSwitch,
+      onChanged: (value) =>
+          ref.read(settingsProvider.notifier).setKillSwitch(value),
     );
   }
 
@@ -357,43 +396,6 @@ class _ConnectionSection extends ConsumerWidget {
         // has no visible effect.
         if (value) _openAppRouting(context);
       },
-    );
-  }
-}
-
-/// What the engine resolves with, and what it routes where.
-/// Experimental settings: a free connect runs the WARP engine, in the mode
-/// picked here, instead of dialling Begzar's servers. Shown only where the
-/// engine is built in.
-/// Scratchpad: the user's own multi-hop chains, in place of the default
-/// connect while it is on.
-class _AdvancedSection extends ConsumerWidget {
-  const _AdvancedSection();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = context.l10n;
-    final profile = ref.watch(scratchpadProvider);
-
-    return SettingsSection(
-      title: l10n.settingsCategoryAdvanced,
-      children: [
-        SettingsNavTile(
-          icon: Iconsax.hierarchy_3_copy,
-          title: l10n.scratchpadTitle,
-          subtitle: profile.enabled
-              ? l10n.scratchpadTileOn(
-                  runnableChains(
-                    profile,
-                    limits: ref.watch(chainLimitsProvider),
-                  ).length,
-                )
-              : l10n.scratchpadTileOff,
-          onTap: () => Navigator.of(
-            context,
-          ).push(MaterialPageRoute(builder: (_) => const ScratchpadScreen())),
-        ),
-      ],
     );
   }
 }

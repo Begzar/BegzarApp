@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:begzar/core/data/local/secure_storage/flutter_secure_storage_provider.dart';
+import 'package:begzar/core/services/system_proxy_service.dart';
 import 'package:begzar/modules/settings/application/services/routing_rules_service.dart';
 import 'package:begzar/modules/settings/application/services/settings_service.dart';
 import 'package:begzar/modules/settings/data/datasources/launch_appearance_channel.dart';
@@ -23,7 +24,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// A platform fact rather than a preference, and the only place the app asks
 /// it — the notifier and the settings screen both used to keep their own
 /// copy of this expression.
-bool get supportsSystemProxy => !kIsWeb && Platform.isWindows;
+bool get supportsSystemProxy => SystemProxyService.instance.isSupported;
+
+/// Whether this platform has a tunnel of its own. Linux has none: it carries
+/// traffic as a local proxy, through the desktop's proxy settings or by hand.
+bool get supportsTunnel => kIsWeb || !Platform.isLinux;
 
 /// Whether this platform can send some apps through the tunnel and not others.
 ///
@@ -36,13 +41,21 @@ final appRoutingSupportedProvider = Provider<bool>(
       !kIsWeb && (Platform.isAndroid || Platform.isWindows || Platform.isLinux),
 );
 
-/// Whether this platform can run Experimental settings' WARP engine.
+/// Whether this platform runs Scratchpad's chains, which Settings' Advanced
+/// section opens.
 ///
-/// The engine is built into the Android and iOS cores only. A provider so a
-/// test can pin it, and so the settings screen and the connect path ask the
-/// same question: a choice stored on another platform is never acted on.
-final experimentalSupportedProvider = Provider<bool>(
-  (ref) => !kIsWeb && (Platform.isAndroid || Platform.isIOS),
+/// Android runs them as a tunnel or a local proxy; iOS and macOS in their
+/// packet tunnel; Windows and Linux as a local proxy, with the desktop's
+/// system proxy pointed at it. A provider so a test can pin it, and so the
+/// settings screen and the connect path ask the same question.
+final scratchpadSupportedProvider = Provider<bool>(
+  (ref) =>
+      !kIsWeb &&
+      (Platform.isAndroid ||
+          Platform.isIOS ||
+          Platform.isMacOS ||
+          Platform.isWindows ||
+          Platform.isLinux),
 );
 
 /// Secure-storage-backed local data source.
@@ -61,6 +74,7 @@ final settingsRepositoryProvider = Provider<SettingsRepository>((ref) {
   return SettingsRepository(
     storage: ref.watch(settingsStorageProvider),
     systemProxySupported: supportsSystemProxy,
+    tunnelSupported: supportsTunnel,
   );
 });
 

@@ -14,11 +14,17 @@
 	<true/>
 	<key>com.apple.developer.networking.networkextension</key>
 	<array>
-		<string>packet-tunnel-provider</string>
+		<!-- Developer ID signing needs the -systemextension value, development
+		     and App Store signing the plain one: the release script passes
+		     BEGZAR_NE_SUFFIX=-systemextension when it signs for Developer ID. -->
+		<string>packet-tunnel-provider$(BEGZAR_NE_SUFFIX)</string>
 	</array>
+	<!-- Lets the app ask macOS to activate the tunnel, a system extension. -->
+	<key>com.apple.developer.system-extension.install</key>
+	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.cloud.begzar.begzarvpnG</string>
+		<string>$(TeamIdentifierPrefix)cloud.begzar.begzarvpn</string>
 	</array>
 </dict>
 </plist>

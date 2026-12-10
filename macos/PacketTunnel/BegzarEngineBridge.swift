@@ -59,6 +59,18 @@ enum BegzarEngineBridge {
         BegzarPurgeLogs()
     }
 
+    /// This process's engine log after `after`, as a base64
+    /// ReadEngineLogReply, or nil when it could not be read.
+    static func readEngineLog(after: Int64, limit: Int32, waitMs: Int32) -> String? {
+        guard let result = BegzarReadEngineLog(after, limit, waitMs) else { return nil }
+        defer { BegzarFreeCString(result) }
+        return String(cString: result)
+    }
+
+    static func clearEngineLog() {
+        BegzarClearEngineLog()
+    }
+
     static func revision() -> String {
         guard let result = BegzarGetRevision() else { return "unknown" }
         defer { BegzarFreeCString(result) }

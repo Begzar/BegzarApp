@@ -361,6 +361,7 @@ Future<T?> showScratchpadChoiceSheet<T>(
   required String title,
   required List<ChoiceEntry<T>> entries,
   required T selected,
+  String? Function(T value)? emojiOf,
 }) {
   return showScratchpadSheet<T>(
     context,
@@ -389,6 +390,7 @@ Future<T?> showScratchpadChoiceSheet<T>(
           for (final entry in entries)
             _ChoiceRow(
               entry: entry,
+              emoji: emojiOf?.call(entry.value),
               chosen: entry.value == selected,
               onTap: () => Navigator.of(context).pop(entry.value),
             ),
@@ -403,9 +405,13 @@ class _ChoiceRow<T> extends StatelessWidget {
     required this.entry,
     required this.chosen,
     required this.onTap,
+    this.emoji,
   });
 
   final ChoiceEntry<T> entry;
+
+  /// Drawn in place of the entry's icon: a country's flag.
+  final String? emoji;
   final bool chosen;
   final VoidCallback onTap;
 
@@ -428,7 +434,10 @@ class _ChoiceRow<T> extends StatelessWidget {
             ),
             child: Row(
               children: [
-                Icon(entry.icon, size: AppLayout.gap18.sp, color: color),
+                if (emoji case final emoji?)
+                  EmojiGlyph(emoji, size: AppLayout.gap18.sp)
+                else
+                  Icon(entry.icon, size: AppLayout.gap18.sp, color: color),
                 SizedBox(width: AppLayout.gap12.w),
                 Expanded(
                   child: Text(
@@ -453,6 +462,28 @@ class _ChoiceRow<T> extends StatelessWidget {
       ),
     );
   }
+}
+
+/// An emoji in an icon's slot: the same width, so rows with an icon and
+/// rows with an emoji line up.
+class EmojiGlyph extends StatelessWidget {
+  const EmojiGlyph(this.emoji, {super.key, required this.size});
+
+  final String emoji;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: size,
+    child: Text(
+      emoji,
+      textAlign: TextAlign.center,
+      maxLines: 1,
+      overflow: TextOverflow.visible,
+      softWrap: false,
+      style: TextStyle(fontSize: size * 0.9, height: 1),
+    ),
+  );
 }
 
 /// The path's two ends, drawn on the same column as the hops' glyphs.

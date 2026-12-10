@@ -239,6 +239,170 @@ void main() {
     });
   });
 
+  // A tunnel that drops without the user asking is held, not let out
+  // directly, until the user connects again or disconnects. The setting that
+  // counts is the one the tunnel was opened with.
+  group('the kill switch', () {
+    Future<ConnectionNotifier> connectWithKillSwitch({
+      bool throughHelper = false,
+    }) async {
+      connections = FakeConnectionRepository(
+        testVerdicts: {'a': right(true)},
+        throughHelper: throughHelper,
+      );
+      buildContainer();
+      final notifier = container.read(connectionProvider.notifier);
+      await notifier.connect(dialableConfig('a'));
+      connections.liveKillSwitch = true;
+      return notifier;
+    }
+
+    test('should hold a tunnel that went down underneath us', () async {
+      final notifier = await connectWithKillSwitch();
+
+      connections.connectionActive = false;
+      await notifier.reconcileWithNative();
+
+      expect(statusOf(), ConnectionStatus.blocked);
+      expect(connections.holdCount, 1);
+      expect(
+        connections.disconnectCount,
+        0,
+        reason: 'a hold takes nothing down',
+      );
+    });
+
+    test(
+      'should not hold a drop that does not survive a second look',
+      () async {
+        final notifier = await connectWithKillSwitch();
+
+        connections.connectionActive = false;
+        final reconciling = notifier.reconcileWithNative();
+        // Back up after the first look and before the second.
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+        expect(statusOf(), ConnectionStatus.connected);
+        connections.connectionActive = true;
+        await reconciling;
+
+        expect(statusOf(), ConnectionStatus.connected);
+        expect(connections.holdCount, 0);
+      },
+    );
+
+    test('should leave a tunnel opened without it as it always has', () async {
+      connections = FakeConnectionRepository(testVerdicts: {'a': right(true)});
+      buildContainer();
+      final notifier = container.read(connectionProvider.notifier);
+      await notifier.connect(dialableConfig('a'));
+
+      connections.connectionActive = false;
+      await notifier.reconcileWithNative();
+
+      expect(statusOf(), ConnectionStatus.ready);
+      expect(connections.holdCount, 0);
+    });
+
+    test('should read as down when there is nothing left to hold', () async {
+      final notifier = await connectWithKillSwitch();
+      connections.holdAnswer = false;
+
+      connections.connectionActive = false;
+      await notifier.reconcileWithNative();
+
+      expect(statusOf(), ConnectionStatus.ready);
+      expect(container.read(connectionProvider).errorMessage, isNull);
+    });
+
+    test('should keep the Windows helper up when its engine goes', () async {
+      final notifier = await connectWithKillSwitch(throughHelper: true);
+
+      connections.connectionActive = false;
+      await notifier.reconcileWithNative();
+
+      expect(statusOf(), ConnectionStatus.blocked);
+      expect(connections.helperRunning, isTrue);
+      expect(connections.disconnectCount, 0);
+    });
+
+    test('should still end a helper that went itself', () async {
+      final notifier = await connectWithKillSwitch(throughHelper: true);
+
+      connections.loseTunnel();
+      await notifier.endLostTunnel();
+
+      expect(statusOf(), ConnectionStatus.error);
+      expect(
+        container.read(connectionProvider).errorMessage,
+        UserFacingErrorKeys.tunnelStopped,
+      );
+    });
+
+    test('should let go of the hold on disconnect', () async {
+      final notifier = await connectWithKillSwitch();
+      connections.connectionActive = false;
+      await notifier.reconcileWithNative();
+
+      await notifier.disconnect();
+
+      expect(statusOf(), ConnectionStatus.ready);
+      expect(connections.disconnectCount, 1);
+      expect(analytics.callsTo(#logUserDisconnected), isEmpty);
+    });
+
+    test(
+      'should read as down once the hold is taken away from outside',
+      () async {
+        final notifier = await connectWithKillSwitch();
+        connections.connectionActive = false;
+        await notifier.reconcileWithNative();
+
+        connections.held = false;
+        await notifier.reconcileWithNative();
+
+        expect(statusOf(), ConnectionStatus.ready);
+      },
+    );
+
+    test('should stay blocked while the hold stands', () async {
+      final notifier = await connectWithKillSwitch();
+      connections.connectionActive = false;
+      await notifier.reconcileWithNative();
+
+      await notifier.reconcileWithNative();
+
+      expect(statusOf(), ConnectionStatus.blocked);
+      expect(connections.holdCount, 1);
+    });
+
+    test(
+      'should take down a hold that would catch the connect itself',
+      () async {
+        final notifier = await connectWithKillSwitch();
+        connections.catchesOwnTraffic = true;
+        connections.connectionActive = false;
+        await notifier.reconcileWithNative();
+
+        await notifier.releaseHoldForConnect();
+
+        expect(statusOf(), ConnectionStatus.ready);
+        expect(connections.disconnectCount, 1);
+      },
+    );
+
+    test('should leave a hold the new tunnel will replace', () async {
+      final notifier = await connectWithKillSwitch();
+      connections.connectionActive = false;
+      await notifier.reconcileWithNative();
+
+      await notifier.releaseHoldForConnect();
+      await notifier.connect(dialableConfig('a'));
+
+      expect(statusOf(), ConnectionStatus.connected);
+      expect(connections.disconnectCount, 0);
+    });
+  });
+
   // On Windows the tunnel is a helper in front of the engine, and either can
   // go on its own. The app must not read as connected while the helper is
   // gone, nor as merely disconnected while it still routes every app's

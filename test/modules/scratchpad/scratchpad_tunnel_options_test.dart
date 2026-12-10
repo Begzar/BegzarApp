@@ -47,7 +47,7 @@ void main() {
       overrides: [
         connectionRepositoryProvider.overrideWithValue(connections),
         flutterSecureStorageProvider.overrideWithValue(storage),
-        experimentalSupportedProvider.overrideWithValue(true),
+        scratchpadSupportedProvider.overrideWithValue(true),
         analyticsServiceProvider.overrideWithValue(RecordingAnalytics()),
       ],
     );

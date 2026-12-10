@@ -21,6 +21,7 @@ String chainEnginePayload(
   String secondaryDnsServer = '',
   required bool forwardTunnelDns,
   CustomRoutingRules customRouting = CustomRoutingRules.empty,
+  int? httpPort,
 }) {
   final traffic = plan.traffic;
   final routing = <String, Object>{
@@ -44,6 +45,9 @@ String chainEnginePayload(
     if (traffic.udp == UdpPolicy.block) 'block_udp': true,
     if (!traffic.sniffing) 'no_sniffing': true,
     if (routing.isNotEmpty) 'routing': routing,
+    // A desktop's system proxy is HTTP; the chain serves SOCKS5 alone, so
+    // the engine puts an HTTP proxy in front of it on this port.
+    'http_port': ?httpPort,
   });
 }
 
@@ -52,6 +56,10 @@ Map<String, Object> _hop(PlannedHop planned) => switch (planned) {
   TunnelHop(:final hop) => switch (hop.kind.core) {
     EngineCore.warp => _warp(hop),
     EngineCore.masque => _masque(hop),
+    EngineCore.psiphon => {
+      'core': 'psiphon',
+      'country': ?(hop.valueOf(OptionKey.exitCountry) as String?),
+    },
     // A Begzar source always plans to a ServerHop.
     EngineCore.xray => throw StateError('xray hop without a server'),
   },

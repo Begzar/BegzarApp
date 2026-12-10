@@ -10,6 +10,7 @@ extension AppLocalizationsX on AppLocalizations {
     'disconnecting' => conn_disconnecting,
     'connected' => conn_connected,
     'error' => conn_error,
+    'blocked' => conn_blocked,
     'ready' => conn_ready,
     _ => conn_ready,
   };
@@ -28,6 +29,7 @@ extension AppLocalizationsX on AppLocalizations {
       'connecting' => clicks ? connSub_connectingDesktop : connSub_connecting,
       'disconnecting' => connSub_disconnecting,
       'error' => clicks ? connSub_errorDesktop : connSub_error,
+      'blocked' => clicks ? connSub_blockedDesktop : connSub_blocked,
       'ready' => clicks ? connSub_readyDesktop : connSub_ready,
       _ => clicks ? connSub_readyDesktop : connSub_ready,
     };

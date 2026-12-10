@@ -103,6 +103,8 @@ abstract final class ScratchpadProfileDto {
     ToggleOption() => value is bool ? value : null,
     TextOption() => value is String ? value : null,
     NumberOption() => value is int ? option.clamp(value) : null,
+    CountryOption(:final codes) =>
+      value is String && codes.contains(value) ? value : null,
     LocationOption() => switch (value) {
       {'id': final String id, 'name': final String name} => ServerLocation(
         id: id,

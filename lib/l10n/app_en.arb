@@ -142,6 +142,14 @@
       }
     }
   },
+  "connectionModeSystemProxyHintDesktop": "Apps that follow the desktop's proxy settings use 127.0.0.1:{port}",
+  "@connectionModeSystemProxyHintDesktop": {
+    "placeholders": {
+      "port": {
+        "type": "int"
+      }
+    }
+  },
   "connectionModeProxyOnly": "Proxy only",
   "connectionModeProxyOnlyHint": "Point apps at SOCKS port {port} yourself",
   "@connectionModeProxyOnlyHint": {
@@ -467,6 +475,18 @@
   "tunnelStalledTitle": "No traffic getting through",
   "tunnelStalledHint": "This server stopped answering",
   "tunnelStalledSwitch": "Switch server",
+  "conn_blocked": "Traffic blocked",
+  "connSub_blocked": "Connection lost. Tap to reconnect",
+  "connSub_blockedDesktop": "Connection lost. Click to reconnect",
+  "killSwitchTitle": "Kill switch",
+  "killSwitchSubtitle": "If the connection drops, block the internet until you reconnect or disconnect",
+  "killSwitchSubtitleProxy": "If the connection drops, keep apps that use Begzar's proxy blocked until you reconnect or disconnect. Apps that ignore the proxy are not covered",
+  "killSwitchSystemTitle": "Block when Begzar is closed",
+  "killSwitchSystemSubtitle": "Turn on Always-on VPN and Block connections without VPN in Android's VPN settings",
+  "killSwitchHeldTitle": "Connection lost, traffic blocked",
+  "killSwitchHeldBody": "The kill switch is blocking traffic. Open Begzar to reconnect",
+  "killSwitchBlockedHint": "The kill switch is holding all traffic",
+  "killSwitchReconnect": "Reconnect",
   "notifTunnelTitle": "Begzar is Connected",
   "notifTunnelVpnMode": "VPN mode",
   "notifTunnelProxyMode": "Proxy mode",
@@ -716,9 +736,11 @@
       }
     }
   },
-  "settingsCategoryAdvanced": "Advanced",
   "scratchpadTitle": "Scratchpad",
-  "scratchpadTileOff": "Off · Build your own multi-hop connections",
+  "scratchpadCardBody": "Build your own multi-hop connections",
+  "scratchpadCardOff": "Off",
+  "scratchpadCardManage": "Manage chains",
+  "scratchpadCardEmpty": "No chain yet",
   "scratchpadUseTitle": "Use Scratchpad",
   "scratchpadUseOn": "Connecting runs your chains, top first",
   "scratchpadUseOff": "Begzar connects as usual. Your chains are kept.",
@@ -746,7 +768,7 @@
   "scratchpadFallbackStop": "Stop",
   "scratchpadChainOff": "Off",
   "scratchpadIssueEmpty": "Add a hop to use this chain",
-  "scratchpadTooManyTunnels": "This device runs up to {max} WARP or MASQUE hops in a chain",
+  "scratchpadTooManyTunnels": "This device runs up to {max} WARP, MASQUE or Psiphon hops in a chain",
   "@scratchpadTooManyTunnels": {
     "placeholders": {
       "max": {
@@ -771,6 +793,7 @@
   "scratchpadSave": "Save",
   "scratchpadCancel": "Cancel",
   "scratchpadDeleteChain": "Delete chain",
+  "scratchpadCreateChain": "Create chain",
   "scratchpadChainDeleted": "Chain deleted",
   "scratchpadUndo": "Undo",
   "scratchpadRemoveHop": "Remove hop",
@@ -796,6 +819,20 @@
   "sourceBegzarFreeBlurb": "Begzar's free servers",
   "sourceWarpBlurb": "Cloudflare WARP over WireGuard. No server needed.",
   "sourceMasqueBlurb": "Cloudflare WARP over HTTP/3 or HTTP/2. No server needed.",
+  "sourcePsiphonBlurb": "Psiphon's own network of servers, built to get past censorship. No server needed. It carries TCP only, so WARP, and MASQUE over HTTP/3, cannot come after it.",
+  "optionExitCountry": "Exit country",
+  "countryAutomatic": "Automatic",
+  "countryName": "{code, select, at{Austria} au{Australia} be{Belgium} bg{Bulgaria} ca{Canada} ch{Switzerland} cz{Czechia} de{Germany} dk{Denmark} ee{Estonia} es{Spain} fi{Finland} fr{France} gb{United Kingdom} hu{Hungary} ie{Ireland} in{India} it{Italy} jp{Japan} lv{Latvia} nl{Netherlands} no{Norway} pl{Poland} ro{Romania} rs{Serbia} se{Sweden} sg{Singapore} sk{Slovakia} us{United States} other{{code}}}",
+  "@countryName": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "scratchpadOnePsiphon": "A chain can hold one Psiphon hop",
+  "scratchpadWarpInsidePsiphon": "WARP cannot come after Psiphon: Psiphon carries TCP only",
+  "scratchpadIssueUdpInsidePsiphon": "WARP, or MASQUE over HTTP/3, comes after Psiphon, which carries TCP only. Move it before Psiphon, or set MASQUE to HTTP/2.",
   "optionServerPick": "Server",
   "optionProtocol": "Protocol",
   "optionProfile": "Profile",
