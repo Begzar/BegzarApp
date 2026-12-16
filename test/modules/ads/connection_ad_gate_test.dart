@@ -2,6 +2,7 @@ import 'package:begzar/core/data/local/secure_storage/flutter_secure_storage_pro
 import 'package:begzar/core/storage/connection_state_storage.dart';
 import 'package:begzar/modules/ads/presentation/controllers/connection_ad_gate_notifier.dart';
 import 'package:begzar/modules/ads/presentation/states/connection_ad_gate_state.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -75,7 +76,57 @@ void main() {
     });
   });
 
+  // A connect can land after the user has moved on. The wait then starts when
+  // they are back, and until it does there is nothing to have walked out on.
+  testWidgets('a wait that comes up with the app away starts on return', (
+    tester,
+  ) async {
+    addTearDown(
+      () => tester.binding.handleAppLifecycleStateChanged(
+        AppLifecycleState.resumed,
+      ),
+    );
+    final storage = MemoryKeyedStorage();
+    final container = _container(storage);
+    final notifier = container.read(connectionAdGateProvider.notifier);
+    final flags = ConnectionStateStorage(storage: storage);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+
+    notifier.start(seconds: 3);
+    await tester.pump(const Duration(seconds: 5));
+    var gate = container.read(connectionAdGateProvider);
+    expect(gate.remainingSeconds, 3);
+    expect(gate.shouldPenalizeBackground(connectionActive: true), isFalse);
+    expect(await flags.hasAdGateActive(), isFalse);
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    notifier.resume();
+    await tester.pump();
+    gate = container.read(connectionAdGateProvider);
+    expect(gate.shouldPenalizeBackground(connectionActive: true), isTrue);
+    expect(await flags.hasAdGateActive(), isTrue);
+    await tester.pump(const Duration(seconds: 3));
+    expect(container.read(connectionAdGateProvider).canClose, isTrue);
+    notifier.complete();
+  });
+
   group('the unfinished-gate flag', () {
+    // The browser an ad opened can outlive the app, and the visit is allowed.
+    testWidgets('is lifted while the ad\'s own link is open', (tester) async {
+      final storage = MemoryKeyedStorage();
+      final container = _container(storage);
+      final notifier = container.read(connectionAdGateProvider.notifier);
+      final flags = ConnectionStateStorage(storage: storage);
+      notifier.start(seconds: 15);
+      notifier.markOpenedAdClick();
+      await tester.pump();
+      expect(await flags.hasAdGateActive(), isFalse);
+      notifier.clearOpenedAdClick();
+      await tester.pump();
+      expect(await flags.hasAdGateActive(), isTrue);
+      notifier.complete();
+    });
+
     testWidgets('is written while the countdown runs and cleared at zero', (
       tester,
     ) async {

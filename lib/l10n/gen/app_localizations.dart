@@ -252,6 +252,12 @@ abstract class AppLocalizations {
   /// **'Connecting'**
   String get conn_connecting;
 
+  /// What the home title says while connecting, one at a time, separated by |. Not a translation of each other: each language has its own playful phrases about what a VPN does, at most 18 characters so they fit the line at full size, and free of double meanings.
+  ///
+  /// In en, this message translates to:
+  /// **'Fighting firewalls|Dodging firewalls|Fooling filters|Dodging filters|Digging a tunnel|Tunneling|Burrowing|Going deep|Encrypting|Scrambling data|Shuffling keys|Trading keys|Turning keys|Picking locks|Shaking hands|Hiding your IP|Masking your IP|Going incognito|Going stealth|Cloaking|In disguise|Sneaking past|Slipping through|Tiptoeing|Evading snoops|Losing trackers|Ditching trackers|Blocking spies|Covering tracks|Finding an exit|Finding a route|Rerouting|Routing packets|Herding packets|Sealing packets|Sneaking packets|Hopping servers|Waking servers|Pinging servers|Racing servers|Hopping borders|Crossing borders|Breaking walls|Climbing walls|Opening gates|Building bridges|Resolving DNS|Unblocking|Bypassing|Breaking free|Raising shields|Securing the line|Calling the exit|Plotting escape'**
+  String get connectingWords;
+
   /// No description provided for @conn_disconnecting.
   ///
   /// In en, this message translates to:
@@ -1137,7 +1143,7 @@ abstract class AppLocalizations {
   /// No description provided for @paywallBasicAds.
   ///
   /// In en, this message translates to:
-  /// **'Every time'**
+  /// **'Regularly'**
   String get paywallBasicAds;
 
   /// No description provided for @paywallPremiumAds.
@@ -1752,6 +1758,12 @@ abstract class AppLocalizations {
   /// **'Click to see what is available'**
   String get serverRowChooseHintDesktop;
 
+  /// No description provided for @serverRowChain.
+  ///
+  /// In en, this message translates to:
+  /// **'Scratchpad chain {number}'**
+  String serverRowChain(int number);
+
   /// No description provided for @serverRowWithdrawn.
   ///
   /// In en, this message translates to:
@@ -1967,6 +1979,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your connection was disconnected because you did not watch the ad until the end. To remove ads, purchase the Premium version.'**
   String get adSkipWarningMessage;
+
+  /// No description provided for @adStayNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay in the app until the countdown ends. Leaving early disconnects the VPN.'**
+  String get adStayNote;
+
+  /// No description provided for @upsellTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Want a faster connection?'**
+  String get upsellTitle;
+
+  /// No description provided for @upsellMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Not satisfied with your connection speed or quality? Upgrade to Premium for faster speeds, more stable connections, and a better VPN experience.'**
+  String get upsellMessage;
+
+  /// No description provided for @upsellUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to Premium'**
+  String get upsellUpgrade;
+
+  /// No description provided for @upsellLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Maybe Later'**
+  String get upsellLater;
+
+  /// No description provided for @upsellFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'The connection didn\'t go through'**
+  String get upsellFailedTitle;
+
+  /// No description provided for @upsellFailedMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Premium adds more servers to try. It may help, but we can\'t promise it will fix this problem.'**
+  String get upsellFailedMessage;
 
   /// No description provided for @close.
   ///
@@ -3053,6 +3107,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sends junk packets first, so filters miss the handshake'**
   String get optionObfuscateHint;
+
+  /// No description provided for @optionConnSwap.
+  ///
+  /// In en, this message translates to:
+  /// **'Conn swap'**
+  String get optionConnSwap;
+
+  /// No description provided for @optionConnSwapHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the connection in another country, then moves it onto your own line: you browse from there without the detour. Connecting takes a few seconds longer.'**
+  String get optionConnSwapHint;
 
   /// No description provided for @optionMtu.
   ///

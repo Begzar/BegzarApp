@@ -36,7 +36,7 @@ class _ConnectionButtonWidgetState
   Widget build(BuildContext context) {
     final connection = ref.watch(connectionProvider);
 
-    _listenForConnected();
+    _listenForOutcome();
 
     return GestureDetector(
       onTapDown: (_) => _setPressed(true),
@@ -68,12 +68,20 @@ class _ConnectionButtonWidgetState
     );
   }
 
-  void _listenForConnected() {
+  void _listenForOutcome() {
     ref.listen(connectionProvider, (previous, next) {
       final justConnected =
           next.status == ConnectionStatus.connected &&
           previous?.status != ConnectionStatus.connected;
       if (justConnected) _showAdAfterConnection(next);
+
+      // Out of connecting only: a tunnel that dropped, or that a skipped ad
+      // took down, reaches error or ready another way and is not a connect
+      // that failed. Neither is one the user called off.
+      final connectFailed =
+          next.status == ConnectionStatus.error &&
+          previous?.status == ConnectionStatus.connecting;
+      if (connectFailed) _showOfferAfterFailedConnect();
     });
   }
 
@@ -83,6 +91,14 @@ class _ConnectionButtonWidgetState
     if (!mounted || !outcome.needsExplaining) return;
 
     await showConnectTapExplanation(context, ref, outcome, status: status);
+  }
+
+  Future<void> _showOfferAfterFailedConnect() async {
+    try {
+      await ref.read(connectionAdHandlerProvider).showOfferAfterFailedConnect();
+    } catch (_) {
+      // An offer must not get in the way of the next attempt.
+    }
   }
 
   Future<void> _showAdAfterConnection(ConnectionEntity connection) async {

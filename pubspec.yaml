@@ -2,7 +2,7 @@ name: begzar
 description: "A new Flutter project."
 publish_to: 'none'
 
-version: 8.2.1+41
+version: 8.2.2+42
 
 environment:
   sdk: ^3.8.1

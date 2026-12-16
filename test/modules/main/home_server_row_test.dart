@@ -13,6 +13,8 @@ import 'package:begzar/modules/premium/presentation/premium_palette.dart';
 import 'package:begzar/modules/premium/presentation/states/premium_servers_state.dart';
 import 'package:begzar/modules/premium/presentation/states/premium_state.dart';
 import 'package:begzar/modules/premium/presentation/widgets/premium_server_icon.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/connected_chain.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/source_kind.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,13 +46,14 @@ const _server = PremiumServer(
 );
 
 class _FixedConnection extends ConnectionNotifier {
-  _FixedConnection(this.status);
+  _FixedConnection(this.status, [this.chain]);
 
   final ConnectionStatus status;
+  final ConnectedChain? chain;
 
   @override
   ConnectionEntity build() =>
-      ConnectionEntity.create().copyWith(status: status);
+      ConnectionEntity.create().copyWith(status: status, chain: chain);
 }
 
 class _FixedPremium extends PremiumNotifier {
@@ -99,6 +102,7 @@ void main() {
     ConnectionStatus status = ConnectionStatus.ready,
     Locale locale = const Locale('en'),
     Widget? footer,
+    ConnectedChain? chain,
   }) async {
     tester.view.physicalSize = _surface;
     tester.view.devicePixelRatio = 1.0;
@@ -107,7 +111,9 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
-          connectionProvider.overrideWith(() => _FixedConnection(status)),
+          connectionProvider.overrideWith(
+            () => _FixedConnection(status, chain),
+          ),
           premiumProvider.overrideWith(() => _FixedPremium(premium)),
           premiumServersProvider.overrideWith(() => _FixedServers(servers)),
         ],
@@ -204,6 +210,49 @@ void main() {
       );
 
       expect(find.text('Subscription expired'), findsNothing);
+    });
+  });
+
+  group('a tunnel through a Scratchpad chain', () {
+    const chain = ConnectedChain(
+      number: 2,
+      hops: [SourceKind.masque, SourceKind.warp],
+    );
+
+    testWidgets('should name the chain, not the server connected last', (
+      tester,
+    ) async {
+      await pumpRow(
+        tester,
+        premium: _signedIn(expireDate: _future),
+        servers: const PremiumServersState(
+          servers: [_server],
+          activeConfigId: 41,
+        ),
+        status: ConnectionStatus.connected,
+        chain: chain,
+      );
+
+      expect(find.text('Scratchpad chain 2'), findsOneWidget);
+      expect(find.text('MASQUE  →  WARP'), findsOneWidget);
+      expect(find.text('Netherlands'), findsNothing);
+      expect(find.byType(PremiumServerIcon), findsNothing);
+    });
+
+    testWidgets('should show the name the user gave it', (tester) async {
+      await pumpRow(
+        tester,
+        premium: _signedIn(expireDate: _future),
+        status: ConnectionStatus.connected,
+        chain: const ConnectedChain(
+          number: 1,
+          name: 'Work',
+          hops: [SourceKind.warp],
+        ),
+      );
+
+      expect(find.text('Scratchpad chain 1'), findsOneWidget);
+      expect(find.text('Work'), findsOneWidget);
     });
   });
 

@@ -12,6 +12,8 @@ import 'package:begzar/core/theme/app_fonts.dart';
 import 'package:begzar/modules/ads/presentation/controllers/ad_skip_warning_notifier.dart';
 import 'package:begzar/modules/ads/presentation/controllers/connection_ad_gate_notifier.dart';
 import 'package:begzar/modules/ads/presentation/controllers/post_connect_ad_notifier.dart';
+import 'package:begzar/modules/ads/presentation/controllers/premium_upsell_notifier.dart';
+import 'package:begzar/core/services/analytics_service.dart';
 import 'package:begzar/core/theme/app_palette.dart';
 import 'package:begzar/core/widgets/app_glass.dart';
 import 'package:begzar/l10n/app_localizations.dart';
@@ -28,7 +30,7 @@ import 'package:begzar/modules/ads/domain/entities/advertisement.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:shimmer/shimmer.dart';
 
-/// Renders post-connect ad and ad-skip warning as overlays (no Navigator routes).
+/// Renders the timed ad, the premium offer and the ad-skip warning as overlays (no Navigator routes).
 /// On a TV each layer is drawn in the phone frame the tabs are, so the ad
 /// reads as it does on a phone rather than stretched across a wide screen.
 /// A wide window keeps it at a phone's width the same way the tabs are.
@@ -42,6 +44,39 @@ Widget _focusLayer(Widget layer, {bool covered = false}) => ExcludeFocus(
   excluding: covered,
   child: FocusScope(autofocus: true, child: layer),
 );
+
+/// The offer's scrim fading in with its card, and the card settling up into
+/// place; still for a reader who asked for no motion.
+Duration _upsellEnter(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context)
+    ? Duration.zero
+    : const Duration(milliseconds: 420);
+
+Duration _upsellLeave(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context)
+    ? Duration.zero
+    : const Duration(milliseconds: 220);
+
+Widget _upsellTransition(Widget child, Animation<double> animation) =>
+    FadeTransition(
+      opacity: animation,
+      child: _PopupEntrance(animation: animation, child: child),
+    );
+
+/// Hands a layer's entrance down to the card inside it, so the card can move
+/// while the scrim behind it only fades.
+class _PopupEntrance extends InheritedWidget {
+  const _PopupEntrance({required this.animation, required super.child});
+
+  final Animation<double> animation;
+
+  static Animation<double> of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_PopupEntrance>()?.animation ??
+      kAlwaysCompleteAnimation;
+
+  @override
+  bool updateShouldNotify(_PopupEntrance old) => animation != old.animation;
+}
 
 class ConnectionOverlays extends ConsumerStatefulWidget {
   const ConnectionOverlays({super.key, required this.child});
@@ -79,6 +114,7 @@ class _ConnectionOverlaysState extends ConsumerState<ConnectionOverlays> {
     final child = widget.child;
     ref.listen<PostConnectAdState?>(postConnectAdProvider, _keepFocusAcrossAd);
     final adState = ref.watch(postConnectAdProvider);
+    final upsell = ref.watch(premiumUpsellProvider);
     final showWarning = ref.watch(adSkipWarningVisibleProvider);
     final television = ref.watch(isTelevisionProvider);
 
@@ -88,7 +124,33 @@ class _ConnectionOverlaysState extends ConsumerState<ConnectionOverlays> {
         // An overlay is not a route, so nothing else keeps a remote or a
         // keyboard from reaching what lies under it: select on the dial
         // behind an ad would drop the tunnel the ad is gating.
-        ExcludeFocus(excluding: adState != null || showWarning, child: child),
+        ExcludeFocus(
+          excluding: adState != null || upsell != null || showWarning,
+          child: child,
+        ),
+        // Mounted throughout, so the offer can leave as softly as it came. On
+        // its way out it takes no tap and no focus.
+        Positioned.fill(
+          child: IgnorePointer(
+            ignoring: upsell == null,
+            child: AnimatedSwitcher(
+              duration: _upsellEnter(context),
+              reverseDuration: _upsellLeave(context),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: _upsellTransition,
+              child: upsell == null
+                  ? const SizedBox.expand()
+                  : _framed(
+                      television,
+                      _focusLayer(
+                        covered: adState != null || showWarning,
+                        _PremiumUpsellLayer(upsell: upsell),
+                      ),
+                    ),
+            ),
+          ),
+        ),
         if (adState != null)
           Positioned.fill(
             child: _framed(
@@ -324,6 +386,7 @@ class _PostConnectAdLayerState extends ConsumerState<_PostConnectAdLayer>
             child: Column(
               children: [
                 _buildGateRow(canClose, gate.remainingSeconds),
+                if (widget.enforceWait) _buildStayNote(canClose),
                 Flexible(
                   child: SingleChildScrollView(
                     padding: EdgeInsets.symmetric(
@@ -374,6 +437,31 @@ class _PostConnectAdLayerState extends ConsumerState<_PostConnectAdLayer>
                 Expanded(child: _buildWaitRail(canClose, remainingSeconds)),
                 _buildCloseKnob(canClose, remainingSeconds, gateInner),
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// What leaving now would cost, while there is still a wait to leave. It
+  /// keeps its line once the wait is served, so the banner does not jump.
+  Widget _buildStayNote(bool canClose) {
+    return ExcludeSemantics(
+      excluding: canClose,
+      child: AnimatedOpacity(
+        duration: AdsPalette.settle,
+        opacity: canClose ? 0 : 1,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: AppLayout.adContentPadH.w),
+          child: Text(
+            context.l10n.adStayNote,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: appFontFamilyFor(Localizations.localeOf(context)),
+              fontSize: AppLayout.textBase.sp,
+              color: palette.description,
+              height: 1.35,
             ),
           ),
         ),
@@ -701,6 +789,9 @@ class _PostConnectAdLayerState extends ConsumerState<_PostConnectAdLayer>
       ref.read(connectionAdGateProvider.notifier).markOpenedAdClick();
     }
 
+    final slot =
+        ref.read(postConnectAdProvider)?.slot ?? PromotionSlot.postConnect;
+
     final launched = await NativeUrlLauncher.open(ad.clickUrl);
     unawaited(
       analytics.logPromotionSelected(
@@ -708,6 +799,7 @@ class _PostConnectAdLayerState extends ConsumerState<_PostConnectAdLayer>
         promotionName: ad.title,
         duringWait: !canClose,
         opened: launched,
+        slot: slot,
       ),
     );
     if (!mounted) return;
@@ -731,6 +823,103 @@ class _AdSkipWarningLayer extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
 
+    return _PopupLayer(
+      icon: Iconsax.warning_2,
+      color: AdsPalette.of(context).warningGlyph,
+      title: l10n.adSkipWarningTitle,
+      message: l10n.adSkipWarningMessage,
+      actions: InkDialogActions(
+        cancelLabel: l10n.cancel,
+        onCancel: () => ref.read(adSkipWarningVisibleProvider.notifier).hide(),
+        action: _BuyPremiumButton(
+          label: l10n.buyPremium,
+          onLeave: () => ref.read(adSkipWarningVisibleProvider.notifier).hide(),
+        ),
+      ),
+    );
+  }
+}
+
+/// The premium offer a free user gets on the turns that show no ad.
+class _PremiumUpsellLayer extends ConsumerWidget {
+  const _PremiumUpsellLayer({required this.upsell});
+
+  final PremiumUpsell upsell;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final failed = upsell == PremiumUpsell.failedConnect;
+    void hide() => ref.read(premiumUpsellProvider.notifier).hide();
+
+    return _PopupLayer(
+      icon: Iconsax.crown_1_copy,
+      color: PremiumPalette.of(context).offerBuy,
+      title: failed ? l10n.upsellFailedTitle : l10n.upsellTitle,
+      message: failed ? l10n.upsellFailedMessage : l10n.upsellMessage,
+      // One over the other: side by side, neither label fits in every
+      // language.
+      actions: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _BuyPremiumButton(label: l10n.upsellUpgrade, onLeave: hide),
+          SizedBox(height: AppLayout.inkActionsGap.h),
+          InkQuietButton(label: l10n.upsellLater, onPressed: hide),
+        ],
+      ),
+    );
+  }
+}
+
+/// Takes its layer down and opens wherever this user buys premium.
+class _BuyPremiumButton extends ConsumerWidget {
+  const _BuyPremiumButton({required this.label, required this.onLeave});
+
+  final String label;
+  final VoidCallback onLeave;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return InkFilledButton(
+      label: label,
+      // The colour every other offer of premium is made in.
+      color: PremiumPalette.of(context).offerBuy,
+      leading: PurchaseDestinationMark(size: AppLayout.inkButtonGlyph.sp),
+      onPressed: () async {
+        // Read before leaving: that takes this layer, and the ref it would be
+        // read through, off screen.
+        final purchase = ref.read(premiumPurchaseLauncherProvider);
+        onLeave();
+        await purchase.open();
+      },
+    );
+  }
+}
+
+/// A popup drawn as a layer, above the router, on a scrim of its own.
+class _PopupLayer extends StatelessWidget {
+  const _PopupLayer({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.message,
+    required this.actions,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String message;
+  final Widget actions;
+
+  static const _risesFrom = Offset(0, 0.12);
+  static const _growsFrom = 0.94;
+
+  @override
+  Widget build(BuildContext context) {
+    final entrance = _PopupEntrance.of(context);
+
     return Material(
       color: AppPalette.scrim.withValues(alpha: AppLayout.scrimAlpha),
       // The sides only: on a TV they hold the card to a phone's width.
@@ -742,55 +931,37 @@ class _AdSkipWarningLayer extends ConsumerWidget {
             padding: EdgeInsets.symmetric(
               horizontal: AppLayout.coreDialogInsetH.w,
             ),
-            child: AppGlassPanel(
-              style: AppGlass.dialog(
-                context.palette,
-                cornerRadius: AppLayout.coreDialogRadius.r,
-              ),
-              child: Padding(
-                padding: EdgeInsets.all(AppLayout.inkDialogPad.w),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: InkDialogEmblem(
-                        icon: Iconsax.warning_2,
-                        color: AdsPalette.of(context).warningGlyph,
-                      ),
-                    ),
-                    SizedBox(height: AppLayout.inkDialogEmblemGap.h),
-                    InkDialogText(
-                      title: l10n.adSkipWarningTitle,
-                      message: l10n.adSkipWarningMessage,
-                    ),
-                    SizedBox(height: AppLayout.inkDialogActionsGap.h),
-                    InkDialogActions(
-                      cancelLabel: l10n.cancel,
-                      onCancel: () => ref
-                          .read(adSkipWarningVisibleProvider.notifier)
-                          .hide(),
-                      // The colour every other offer of premium is made in.
-                      action: InkFilledButton(
-                        label: l10n.buyPremium,
-                        color: PremiumPalette.of(context).offerBuy,
-                        leading: PurchaseDestinationMark(
-                          size: AppLayout.inkButtonGlyph.sp,
+            child: SlideTransition(
+              position: Tween(
+                begin: _risesFrom,
+                end: Offset.zero,
+              ).animate(entrance),
+              child: ScaleTransition(
+                scale: Tween<double>(
+                  begin: _growsFrom,
+                  end: 1,
+                ).animate(entrance),
+                child: AppGlassPanel(
+                  style: AppGlass.dialog(
+                    context.palette,
+                    cornerRadius: AppLayout.coreDialogRadius.r,
+                  ),
+                  child: Padding(
+                    padding: EdgeInsets.all(AppLayout.inkDialogPad.w),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: InkDialogEmblem(icon: icon, color: color),
                         ),
-                        onPressed: () async {
-                          // Read before hiding: hiding takes this layer, and the
-                          // ref it would be read through, off screen.
-                          final purchase = ref.read(
-                            premiumPurchaseLauncherProvider,
-                          );
-                          ref
-                              .read(adSkipWarningVisibleProvider.notifier)
-                              .hide();
-                          await purchase.open();
-                        },
-                      ),
+                        SizedBox(height: AppLayout.inkDialogEmblemGap.h),
+                        InkDialogText(title: title, message: message),
+                        SizedBox(height: AppLayout.inkDialogActionsGap.h),
+                        actions,
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
             ),

@@ -61,6 +61,42 @@ bool udpInsidePsiphon(ScratchpadChain chain, int index) {
   return psiphon >= 0 && index > psiphon && needsUdp(chain.hops[index]);
 }
 
+/// Whether the hop at [index] can open its connection abroad and move it to
+/// this device's line. That is MASQUE over HTTP/3 and IPv4, dialled from this
+/// device, in a chain without a Psiphon hop, whose one Psiphon it would use.
+/// Its packets come out too small to carry another MASQUE over HTTP/3, unless
+/// a server hop sits between the two.
+bool connSwapFits(ScratchpadChain chain, int index) {
+  if (index != 0 || chain.hops.isEmpty) return false;
+  final hop = chain.hops.first;
+  return hop.kind.core == EngineCore.masque &&
+      hop.choiceOf(OptionKey.transport) == OptionChoice.http3 &&
+      hop.choiceOf(OptionKey.ipFamily) == OptionChoice.ipv4 &&
+      _psiphonHops(chain) == 0 &&
+      !chain.hops
+          .skip(1)
+          .takeWhile((h) => _isTunnel(h.kind))
+          .any((h) => h.kind.core == EngineCore.masque && needsUdp(h));
+}
+
+/// Whether a connect through [chain] swaps its first hop's connection.
+bool usesConnSwap(ScratchpadChain chain) =>
+    connSwapFits(chain, 0) &&
+    chain.hops.first.valueOf(OptionKey.connSwap) == true;
+
+/// The options of the hop at [index] that apply where it stands.
+List<SourceOption> optionsInChain(ScratchpadChain chain, int index) {
+  final hop = chain.hops[index];
+  final swap = connSwapFits(chain, index);
+  return [
+    for (final option in hop.visibleOptions)
+      if (swap ||
+          (option.key != OptionKey.connSwap &&
+              option.visibleWhen?.key != OptionKey.connSwap))
+        option,
+  ];
+}
+
 int _psiphonHops(ScratchpadChain chain) =>
     chain.hops.where((h) => h.kind.core == EngineCore.psiphon).length;
 

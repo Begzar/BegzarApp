@@ -37,7 +37,10 @@ String chainEnginePayload(
     if (customRouting.proxyIps.isNotEmpty) 'proxy_ips': customRouting.proxyIps,
   };
   return jsonEncode({
-    'hops': [for (final hop in plan.hops) _hop(hop)],
+    'hops': [
+      for (final (i, hop) in plan.hops.indexed)
+        _hop(hop, connSwap: plan.connSwap && i == 0),
+    ],
     if (dnsServer.isNotEmpty) 'dns': dnsServer,
     if (secondaryDnsServer.isNotEmpty) 'dns_secondary': secondaryDnsServer,
     if (forwardTunnelDns) 'forward_tunnel_dns': true,
@@ -51,19 +54,20 @@ String chainEnginePayload(
   });
 }
 
-Map<String, Object> _hop(PlannedHop planned) => switch (planned) {
-  ServerHop(:final config) => {'core': 'xray', 'link': config.url},
-  TunnelHop(:final hop) => switch (hop.kind.core) {
-    EngineCore.warp => _warp(hop),
-    EngineCore.masque => _masque(hop),
-    EngineCore.psiphon => {
-      'core': 'psiphon',
-      'country': ?(hop.valueOf(OptionKey.exitCountry) as String?),
-    },
-    // A Begzar source always plans to a ServerHop.
-    EngineCore.xray => throw StateError('xray hop without a server'),
-  },
-};
+Map<String, Object> _hop(PlannedHop planned, {required bool connSwap}) =>
+    switch (planned) {
+      ServerHop(:final config) => {'core': 'xray', 'link': config.url},
+      TunnelHop(:final hop) => switch (hop.kind.core) {
+        EngineCore.warp => _warp(hop),
+        EngineCore.masque => _masque(hop, connSwap: connSwap),
+        EngineCore.psiphon => {
+          'core': 'psiphon',
+          'country': ?(hop.valueOf(OptionKey.exitCountry) as String?),
+        },
+        // A Begzar source always plans to a ServerHop.
+        EngineCore.xray => throw StateError('xray hop without a server'),
+      },
+    };
 
 String _text(ChainHop hop, OptionKey key) =>
     ((hop.valueOf(key) as String?) ?? '').trim();
@@ -105,12 +109,16 @@ Map<String, Object> _warp(ChainHop hop) {
   };
 }
 
-Map<String, Object> _masque(ChainHop hop) {
+Map<String, Object> _masque(ChainHop hop, {required bool connSwap}) {
   final sni = _text(hop, OptionKey.sni);
   return {
     'core': 'masque',
     ..._endpoint(hop),
     if (hop.choiceOf(OptionKey.transport) == OptionChoice.http2) 'http2': true,
+    if (connSwap) ...{
+      'conn_swap': true,
+      'country': ?(hop.valueOf(OptionKey.exitCountry) as String?),
+    },
     if (sni.isNotEmpty) 'sni': sni,
     if (_custom(hop))
       'masque': {

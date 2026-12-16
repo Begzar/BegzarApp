@@ -11,6 +11,7 @@ import 'package:begzar/modules/connection/domain/proxy_config_validator.dart';
 import 'package:begzar/modules/connection/domain/value_objects/ping_result.dart';
 import 'package:begzar/core/errors/user_facing_errors.dart';
 import 'package:begzar/core/providers/api_provider.dart';
+import 'package:begzar/core/providers/connection_state_storage_provider.dart';
 import 'package:fpdart/fpdart.dart' hide State;
 import 'package:begzar/modules/connection/application/services/connection_service.dart';
 import 'package:begzar/modules/begzar_core/domain/entities/proxy_config_entity.dart';
@@ -27,6 +28,7 @@ import 'package:begzar/modules/scratchpad/application/services/scratchpad_planne
 import 'package:begzar/modules/scratchpad/di/scratchpad_providers.dart';
 import 'package:begzar/modules/scratchpad/domain/chain_rules.dart';
 import 'package:begzar/modules/scratchpad/domain/entities/chain_plan.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/connected_chain.dart';
 import 'package:begzar/modules/scratchpad/domain/entities/scratchpad_profile.dart';
 
 /// What one auto-connect attempt produced.
@@ -112,8 +114,48 @@ class ConnectionNotifier extends Notifier<ConnectionEntity> {
   ///
   /// [adopted] separates the one route that did not dial — see
   /// `ConnectionEntity.adopted`.
-  Future<ConnectionEntity> _connected({bool adopted = false}) async =>
-      state.connected(at: await _service.tunnelStartedAt(), adopted: adopted);
+  ///
+  /// [chain] is the Scratchpad chain this connect used, and is kept for a
+  /// later launch; every other connect leaves it null, which clears the one
+  /// kept before. An adopted tunnel takes the one kept instead.
+  Future<ConnectionEntity> _connected({
+    bool adopted = false,
+    ConnectedChain? chain,
+  }) async {
+    if (adopted) {
+      chain = await _readConnectedChain();
+    } else {
+      await _keepConnectedChain(chain);
+    }
+    return state.connected(
+      at: await _service.tunnelStartedAt(),
+      adopted: adopted,
+      chain: chain,
+    );
+  }
+
+  /// Storage that will not answer costs the home screen a name, never the
+  /// connect.
+  Future<void> _keepConnectedChain(ConnectedChain? chain) async {
+    try {
+      await ref
+          .read(connectionStateStorageProvider)
+          .setConnectedChain(chain?.encode());
+    } catch (e) {
+      _log.warn('chain.notKept', {'type': e.runtimeType});
+    }
+  }
+
+  Future<ConnectedChain?> _readConnectedChain() async {
+    try {
+      return ConnectedChain.decode(
+        await ref.read(connectionStateStorageProvider).connectedChain(),
+      );
+    } catch (e) {
+      _log.warn('chain.notRead', {'type': e.runtimeType});
+      return null;
+    }
+  }
 
   /// Puts the connection into connecting for one connect, and hands back how
   /// to ask whether [cancelConnecting] has since called it off.
@@ -453,7 +495,9 @@ class ConnectionNotifier extends Notifier<ConnectionEntity> {
       }
 
       _log.trace('scratchpad.ok', {'chain': index + 1});
-      final connected = await _connected();
+      final connected = await _connected(
+        chain: ConnectedChain.of(profile, chain),
+      );
       if (isCancelled()) return;
       await _publishConnected(connected);
       return;

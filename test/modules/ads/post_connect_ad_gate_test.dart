@@ -1,12 +1,16 @@
 import 'package:begzar/core/data/local/secure_storage/flutter_secure_storage_provider.dart';
 import 'package:begzar/core/providers/analytics_provider.dart';
+import 'package:begzar/core/providers/connection_state_storage_provider.dart';
 import 'package:begzar/core/services/analytics_service.dart';
 import 'package:begzar/modules/ads/data/repositories/ads_repository.dart';
 import 'package:begzar/modules/ads/di/ads_providers.dart';
 import 'package:begzar/modules/ads/domain/entities/advertisement.dart';
 import 'package:begzar/modules/ads/presentation/ad_banner_prewarmer.dart';
+import 'package:begzar/modules/ads/presentation/controllers/connection_ad_gate_notifier.dart';
 import 'package:begzar/modules/ads/presentation/controllers/post_connect_ad_notifier.dart';
+import 'package:begzar/modules/ads/presentation/controllers/premium_upsell_notifier.dart';
 import 'package:begzar/modules/connection/domain/entities/connection_entity.dart';
+import 'package:begzar/modules/connection/presentation/controllers/connection_notifier.dart';
 import 'package:begzar/modules/premium/di/premium_providers.dart';
 import 'package:begzar/modules/premium/domain/entities/premium_session.dart';
 import 'package:begzar/modules/premium/domain/premium_account.dart';
@@ -21,8 +25,9 @@ import '../premium/premium_test_doubles.dart';
 
 /// Who the post-connect ad is for, and how often.
 ///
-/// Three rules: a subscriber never sees one, a free user sees one per connect,
-/// and a tunnel this app merely found is not a connect.
+/// Three rules: a subscriber never sees one, a free user sees one every other
+/// connect with the premium offer between, and a tunnel this app merely found
+/// is not a connect.
 void main() {
   final cameUpAt = DateTime.utc(2026, 9, 5, 14, 30);
 
@@ -72,8 +77,12 @@ void main() {
     await _finish(container, second);
   });
 
-  testWidgets('a genuinely new tunnel is gated again', (tester) async {
-    final container = await _container();
+  testWidgets('connects alternate the ad with the premium offer', (
+    tester,
+  ) async {
+    final repository = _FakeAdsRepository();
+    final container = await _container(adsRepository: repository);
+    final primed = repository.getAdsCalls;
 
     final first = await _startGate(tester, container, dialled());
     await _finish(container, first);
@@ -84,8 +93,148 @@ void main() {
       dialled(at: cameUpAt.add(const Duration(minutes: 5))),
     );
 
-    expect(container.read(postConnectAdProvider), isNotNull);
+    expect(container.read(postConnectAdProvider), isNull);
+    await tester.pump(const Duration(milliseconds: 2900));
+    expect(container.read(premiumUpsellProvider), isNull, reason: 'too soon');
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(container.read(premiumUpsellProvider), PremiumUpsell.connected);
+    expect(
+      repository.getAdsCalls,
+      primed + 2,
+      reason: 'the backend counts this connect too',
+    );
     await _finish(container, second);
+    container.read(premiumUpsellProvider.notifier).hide();
+
+    final third = await _startGate(
+      tester,
+      container,
+      dialled(at: cameUpAt.add(const Duration(minutes: 10))),
+    );
+    expect(container.read(postConnectAdProvider), isNotNull);
+    expect(container.read(premiumUpsellProvider), isNull);
+    await _finish(container, third);
+  });
+
+  // Walking out on one connect's ad leaves its flag set. The next tunnel ran
+  // no ad, and must not be taken down for the last one's.
+  testWidgets('an offer leaves no unfinished ad written down', (tester) async {
+    final container = await _container();
+    final flags = container.read(connectionStateStorageProvider);
+
+    final first = await _startGate(tester, container, dialled());
+    container.read(postConnectAdProvider.notifier).dismiss();
+    container.read(connectionAdGateProvider.notifier).forceClose();
+    await first.done;
+    expect(await flags.hasAdGateActive(), isTrue);
+
+    await _startGate(
+      tester,
+      container,
+      dialled(at: cameUpAt.add(const Duration(minutes: 5))),
+    );
+    await tester.pump(const Duration(seconds: 3));
+    expect(container.read(premiumUpsellProvider), isNotNull);
+    expect(await flags.hasAdGateActive(), isFalse);
+  });
+
+  testWidgets('no offer comes up over a connection that has gone', (
+    tester,
+  ) async {
+    final container = await _container();
+    await _finish(container, await _startGate(tester, container, dialled()));
+
+    await _startGate(
+      tester,
+      container,
+      dialled(at: cameUpAt.add(const Duration(minutes: 5))),
+    );
+    _connection(container).put(ConnectionEntity.create());
+    await tester.pump(const Duration(seconds: 4));
+    expect(container.read(premiumUpsellProvider), isNull);
+  });
+
+  testWidgets('every other failed connect is followed by the offer', (
+    tester,
+  ) async {
+    final container = await _container();
+    final handler = container.read(connectionAdHandlerProvider);
+
+    await handler.showOfferAfterFailedConnect();
+    expect(container.read(premiumUpsellProvider), isNull);
+
+    await handler.showOfferAfterFailedConnect();
+    expect(container.read(premiumUpsellProvider), PremiumUpsell.failedConnect);
+    expect(container.read(postConnectAdProvider), isNull);
+  });
+
+  testWidgets('a subscriber is offered nothing after a failed connect', (
+    tester,
+  ) async {
+    final container = await _container(session: _subscriber());
+    final handler = container.read(connectionAdHandlerProvider);
+    for (var failure = 0; failure < 4; failure++) {
+      await handler.showOfferAfterFailedConnect();
+    }
+    expect(container.read(premiumUpsellProvider), isNull);
+  });
+
+  testWidgets('every other launch shows an ad and asks the server nothing', (
+    tester,
+  ) async {
+    final repository = _FakeAdsRepository();
+    final storage = MemoryKeyedStorage();
+    for (final (launch, shows) in [(1, true), (2, false), (3, true)]) {
+      // A container of its own: the count has to survive a restart.
+      final container = _rawContainer(
+        adsRepository: repository,
+        storage: storage,
+      );
+      final done = container
+          .read(connectionAdHandlerProvider)
+          .showAdOnLaunch(stillWelcome: () => true);
+      await tester.pump();
+      await tester.pump();
+
+      expect(
+        container.read(postConnectAdProvider)?.slot,
+        shows ? PromotionSlot.launch : null,
+        reason: 'launch $launch',
+      );
+      if (shows) {
+        expect(container.read(postConnectAdProvider)?.enforceWait, isFalse);
+        expect(container.read(connectionAdGateProvider).isActive, isFalse);
+      }
+      await _finish(container, _Gate(done));
+    }
+    expect(repository.getAdsCalls, 0);
+  });
+
+  testWidgets('a launch ad gives way to a user who has moved on', (
+    tester,
+  ) async {
+    final container = await _container();
+    await container
+        .read(connectionAdHandlerProvider)
+        .showAdOnLaunch(stillWelcome: () => false);
+    expect(container.read(postConnectAdProvider), isNull);
+  });
+
+  testWidgets('a connect during a launch ad stacks nothing on it', (
+    tester,
+  ) async {
+    final container = await _container();
+    final launch = container
+        .read(connectionAdHandlerProvider)
+        .showAdOnLaunch(stillWelcome: () => true);
+    await tester.pump();
+    expect(container.read(postConnectAdProvider)?.slot, PromotionSlot.launch);
+
+    final connect = await _startGate(tester, container, dialled());
+    await connect.done;
+    expect(container.read(postConnectAdProvider)?.slot, PromotionSlot.launch);
+    expect(container.read(premiumUpsellProvider), isNull);
+    await _finish(container, _Gate(launch));
   });
 
   testWidgets('a subscriber is never shown an ad', (tester) async {
@@ -204,6 +353,7 @@ void main() {
         #promotionId: 1,
         #promotionName: 'ad',
         #source: PromotionSource.prepared,
+        #slot: PromotionSlot.postConnect,
       },
     ]);
     await _finish(container, gate);
@@ -222,7 +372,12 @@ void main() {
     await tester.pump();
 
     expect(analytics.callsTo(#logPromotionViewed), [
-      {#promotionId: 1, #promotionName: 'ad', #source: PromotionSource.fetched},
+      {
+        #promotionId: 1,
+        #promotionName: 'ad',
+        #source: PromotionSource.fetched,
+        #slot: PromotionSlot.postConnect,
+      },
     ]);
     await _finish(container, gate);
   });
@@ -280,6 +435,7 @@ Future<_Gate> _startGate(
   ProviderContainer container,
   ConnectionEntity connection,
 ) async {
+  _connection(container).put(connection);
   final done = container
       .read(connectionAdHandlerProvider)
       .showAdAfterConnection(connection);
@@ -317,10 +473,14 @@ ProviderContainer _rawContainer({
   PremiumSession? session,
   _FakeAdsRepository? adsRepository,
   RecordingAnalytics? analytics,
+  MemoryKeyedStorage? storage,
 }) {
   final container = ProviderContainer(
     overrides: [
-      flutterSecureStorageProvider.overrideWithValue(MemoryKeyedStorage()),
+      flutterSecureStorageProvider.overrideWithValue(
+        storage ?? MemoryKeyedStorage(),
+      ),
+      connectionProvider.overrideWith(_Connection.new),
       adsRepositoryProvider.overrideWithValue(
         adsRepository ?? _FakeAdsRepository(),
       ),
@@ -357,6 +517,17 @@ Future<ProviderContainer> _container({
   await container.read(adManagerProvider).refreshLocalAds();
   await container.read(settingsProvider.notifier).ensureLoaded();
   return container;
+}
+
+_Connection _connection(ProviderContainer container) =>
+    container.read(connectionProvider.notifier) as _Connection;
+
+/// A connect that failed, until a test puts something else there.
+class _Connection extends ConnectionNotifier {
+  @override
+  ConnectionEntity build() => ConnectionEntity.create().failed('failed');
+
+  void put(ConnectionEntity connection) => state = connection;
 }
 
 class _FakeAdsRepository implements AdsRepository {

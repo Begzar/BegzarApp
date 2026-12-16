@@ -3,9 +3,10 @@ import 'dart:async';
 import 'package:begzar/core/log/log.dart';
 import 'package:begzar/core/providers/connection_state_storage_provider.dart';
 import 'package:begzar/modules/ads/presentation/states/connection_ad_gate_state.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Runs the countdown that holds the post-connect ad on screen.
+/// Runs the countdown that holds an ad on screen.
 class ConnectionAdGateNotifier extends Notifier<ConnectionAdGateState> {
   static const _log = Log('adgate');
 
@@ -17,14 +18,25 @@ class ConnectionAdGateNotifier extends Notifier<ConnectionAdGateState> {
     return const ConnectionAdGateState();
   }
 
+  /// Starts the wait, or, with the app away, leaves it to start on return: a
+  /// connect can land after the user has moved on, and an ad nobody can see
+  /// must not run its wait out.
   void start({int seconds = 15}) {
     _cancelTimer();
+    final away = switch (WidgetsBinding.instance.lifecycleState) {
+      AppLifecycleState.hidden ||
+      AppLifecycleState.paused ||
+      AppLifecycleState.detached => true,
+      _ => false,
+    };
     state = ConnectionAdGateState(
       isActive: true,
       canClose: false,
       remainingSeconds: seconds,
       forceClosed: false,
+      awaitingReturn: away,
     );
+    if (away) return;
     _persistActive(true);
     _startTimer();
   }
@@ -36,17 +48,24 @@ class ConnectionAdGateNotifier extends Notifier<ConnectionAdGateState> {
 
   void resume() {
     if (!state.isActive || state.canClose || _timer != null) return;
+    if (state.awaitingReturn) {
+      state = state.copyWith(awaitingReturn: false);
+      _persistActive(true);
+    }
     _startTimer();
   }
 
   void markOpenedAdClick() {
     if (!state.isActive || state.openedAdClick) return;
     state = state.copyWith(openedAdClick: true);
+    // The browser may outlive this process, and the visit is not a walk-out.
+    _persistActive(false);
   }
 
   void clearOpenedAdClick() {
     if (!state.openedAdClick) return;
     state = state.copyWith(openedAdClick: false);
+    if (_isUnserved) _persistActive(true);
   }
 
   /// Tears the gate down, whatever brought it to an end.
@@ -79,7 +98,11 @@ class ConnectionAdGateNotifier extends Notifier<ConnectionAdGateState> {
   /// active and reads it as settled. On a real device that ordering held, and
   /// it cleared the flag half a second after the gate opened.
   bool get _isUnserved =>
-      state.forceClosed || (state.isActive && !state.canClose);
+      state.forceClosed ||
+      (state.isActive &&
+          !state.canClose &&
+          !state.openedAdClick &&
+          !state.awaitingReturn);
 
   void _startTimer() {
     _timer = Timer.periodic(const Duration(seconds: 1), (timer) {

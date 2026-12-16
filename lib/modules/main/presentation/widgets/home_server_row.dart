@@ -16,6 +16,8 @@ import 'package:begzar/modules/premium/presentation/premium_palette.dart';
 import 'package:begzar/modules/premium/presentation/states/premium_servers_state.dart';
 import 'package:begzar/modules/premium/presentation/widgets/premium_config_ping_badge.dart';
 import 'package:begzar/modules/premium/presentation/widgets/premium_server_icon.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/connected_chain.dart';
+import 'package:begzar/modules/scratchpad/presentation/scratchpad_labels.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -50,7 +52,12 @@ class HomeServerRow extends ConsumerWidget {
     );
 
     final lapse = homeSurfaceLapse(premium);
-    final chosen = homeSurfaceChoice(premium, servers);
+    // A chain the tunnel runs through is what is connected, whatever server
+    // the list connected last.
+    final chain = lapse == HomeSurfaceLapse.none
+        ? ref.watch(connectionProvider.select((state) => state.chain))
+        : null;
+    final chosen = chain == null ? homeSurfaceChoice(premium, servers) : null;
     final isBusy = status.isTransitional;
 
     return _Surface(
@@ -59,6 +66,7 @@ class HomeServerRow extends ConsumerWidget {
         premium: premium,
         servers: servers,
         status: status,
+        onChain: chain != null,
       ),
       footer: footer,
       onTap: isBusy
@@ -68,9 +76,9 @@ class HomeServerRow extends ConsumerWidget {
                 : onRefused(refusalForHomeSurfaceLapse(lapse)),
       child: Row(
         children: [
-          _leading(palette, lapse, chosen),
+          _leading(palette, lapse, chosen, chain),
           SizedBox(width: AppLayout.mainServerRowGap.w),
-          Expanded(child: _label(context, palette, lapse, chosen)),
+          Expanded(child: _label(context, palette, lapse, chosen, chain)),
           SizedBox(width: AppLayout.mainServerRowGap.w),
           _trailing(context, palette, lapse, chosen, servers, status),
         ],
@@ -82,6 +90,7 @@ class HomeServerRow extends ConsumerWidget {
     PremiumPalette palette,
     HomeSurfaceLapse lapse,
     HomeSurfaceChoice? chosen,
+    ConnectedChain? chain,
   ) {
     if (chosen != null) {
       return PremiumServerIcon(
@@ -111,12 +120,14 @@ class HomeServerRow extends ConsumerWidget {
       ),
       child: Icon(
         switch (lapse) {
+          HomeSurfaceLapse.none when chain != null => Iconsax.hierarchy_3_copy,
           HomeSurfaceLapse.none => Iconsax.global,
           HomeSurfaceLapse.notSubscribed => Iconsax.crown_1,
           HomeSurfaceLapse.expired => Iconsax.calendar_remove,
           HomeSurfaceLapse.inactive => Iconsax.user_remove,
         },
         color: switch (lapse) {
+          HomeSurfaceLapse.none when chain != null => palette.accent,
           HomeSurfaceLapse.none => palette.textSecondary,
           HomeSurfaceLapse.notSubscribed => palette.onAccent,
           HomeSurfaceLapse.expired => palette.offerRenew,
@@ -132,12 +143,17 @@ class HomeServerRow extends ConsumerWidget {
     PremiumPalette palette,
     HomeSurfaceLapse lapse,
     HomeSurfaceChoice? chosen,
+    ConnectedChain? chain,
   ) {
     final l10n = context.l10n;
 
     // A withdrawn server is still named, with the reason a new pick is due in
     // place of the config's name.
     final (title, subtitle) = switch (lapse) {
+      HomeSurfaceLapse.none when chain != null => (
+        l10n.serverRowChain(chain.number),
+        connectedChainTitle(l10n, chain),
+      ),
       HomeSurfaceLapse.none when chosen != null && chosen.withdrawn => (
         chosen.serverName,
         l10n.serverRowWithdrawn,

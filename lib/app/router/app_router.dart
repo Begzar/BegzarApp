@@ -1,3 +1,4 @@
+import 'package:begzar/app/home_arrival.dart';
 import 'package:begzar/core/navigation/root_navigator_key.dart';
 import 'package:begzar/modules/notifications/presentation/widgets/notification_permission_gate.dart';
 import 'package:begzar/modules/main/presentation/screens/root_screen.dart';
@@ -20,7 +21,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/root',
         builder: (context, state) => const FirstRunLanguageGate(
-          child: NotificationPermissionGate(child: RootScreen()),
+          child: NotificationPermissionGate(
+            child: HomeArrival(child: RootScreen()),
+          ),
         ),
       ),
 

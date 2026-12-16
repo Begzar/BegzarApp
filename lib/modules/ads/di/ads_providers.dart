@@ -1,8 +1,10 @@
+import 'package:begzar/core/providers/api_provider.dart';
 import 'package:begzar/core/data/local/secure_storage/flutter_secure_storage_provider.dart';
 import 'package:begzar/core/network/begzar_image_cache.dart';
 import 'package:begzar/core/providers/analytics_provider.dart';
 import 'package:begzar/l10n/locale_provider.dart';
 import 'package:begzar/modules/ads/application/services/ad_manager.dart';
+import 'package:begzar/modules/ads/data/repositories/ad_rotation_repository.dart';
 import 'package:begzar/modules/ads/data/repositories/ads_repository.dart';
 import 'package:begzar/modules/ads/presentation/ad_banner_prewarmer.dart';
 import 'package:begzar/modules/ads/presentation/controllers/connection_ad_handler.dart';
@@ -13,7 +15,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Where the ad list is fetched and cached.
 final adsRepositoryProvider = Provider<AdsRepository>((ref) {
-  return AdsRepository(storage: ref.watch(flutterSecureStorageProvider));
+  return AdsRepository(
+    storage: ref.watch(flutterSecureStorageProvider),
+    ensureSessionToken: ref.watch(apiV2ServiceProvider).ensureSessionToken,
+  );
+});
+
+/// Counts launches and connects, and says what each one shows.
+final adRotationRepositoryProvider = Provider<AdRotationRepository>((ref) {
+  return AdRotationRepository(storage: ref.watch(flutterSecureStorageProvider));
 });
 
 /// Picks and holds the ad the next connect will show.
@@ -50,7 +60,7 @@ final adBannerPrewarmerProvider = Provider<AdBannerPrewarmer>((ref) {
   return AdBannerPrewarmer(ref.watch(adBannerCacheProvider));
 });
 
-/// The post-connect ad gate.
+/// What a launch, a connect and a failed connect show a free user.
 ///
 /// Takes [Ref] rather than being handed a `WidgetRef` per call: the gate is
 /// driven from the connect path and from app lifecycle, and neither of those
@@ -60,6 +70,7 @@ final connectionAdHandlerProvider = Provider<ConnectionAdHandler>((ref) {
     ref,
     ref.watch(adManagerProvider),
     ref.watch(adBannerPrewarmerProvider),
+    ref.watch(adRotationRepositoryProvider),
     ref.watch(analyticsServiceProvider),
   );
 });

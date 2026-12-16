@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:begzar/core/domain/errors/user_facing_error_keys.dart';
 import 'package:begzar/modules/begzar_core/domain/entities/proxy_config_entity.dart';
+import 'package:begzar/modules/scratchpad/domain/chain_rules.dart';
 import 'package:begzar/modules/scratchpad/domain/entities/chain_plan.dart';
 import 'package:begzar/modules/scratchpad/domain/entities/scratchpad_profile.dart';
 import 'package:begzar/modules/scratchpad/domain/entities/source_kind.dart';
@@ -87,7 +88,14 @@ class ScratchpadPlanner {
           }
       }
     }
-    return right(ChainPlan(chain: chain, hops: hops, traffic: traffic));
+    return right(
+      ChainPlan(
+        chain: chain,
+        hops: hops,
+        traffic: traffic,
+        connSwap: usesConnSwap(chain),
+      ),
+    );
   }
 
   /// [behindTunnel] is a hop reached through WARP or MASQUE, which the

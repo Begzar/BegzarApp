@@ -10,6 +10,17 @@ enum PromotionSource {
   fetched,
 }
 
+/// Where a promotion was shown.
+enum PromotionSlot {
+  postConnect('post_connect'),
+  launch('launch');
+
+  const PromotionSlot(this.creativeSlot);
+
+  /// GA4's name for it.
+  final String creativeSlot;
+}
+
 /// Why a promotion's wait went unserved and cost the user the tunnel.
 enum PromotionAbandonCause {
   /// The app left the foreground mid-wait.
@@ -45,7 +56,6 @@ class AnalyticsService {
   AnalyticsService._internal();
 
   /// The one place promotions are shown: the overlay after a connect.
-  static const _promotionSlot = 'post_connect';
   static const _promotionAbandonedEvent = 'promotion_abandoned';
   static const _promotionBannerFailedEvent = 'promotion_banner_failed';
   static const _promotionUnavailableEvent = 'promotion_unavailable';
@@ -202,11 +212,12 @@ class AnalyticsService {
     required int promotionId,
     required String promotionName,
     required PromotionSource source,
+    required PromotionSlot slot,
   }) => _record(
     (analytics) => analytics.logViewPromotion(
       promotionId: '$promotionId',
       promotionName: promotionName,
-      creativeSlot: _promotionSlot,
+      creativeSlot: slot.creativeSlot,
       parameters: {'source': source.name},
     ),
   );
@@ -218,11 +229,12 @@ class AnalyticsService {
     required String promotionName,
     required bool duringWait,
     required bool opened,
+    required PromotionSlot slot,
   }) => _record(
     (analytics) => analytics.logSelectPromotion(
       promotionId: '$promotionId',
       promotionName: promotionName,
-      creativeSlot: _promotionSlot,
+      creativeSlot: slot.creativeSlot,
       parameters: {'during_wait': '$duringWait', 'opened': '$opened'},
     ),
   );

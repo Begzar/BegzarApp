@@ -26,7 +26,10 @@ final class ChainHop {
   /// Whether [option] applies given the hop's other choices.
   bool shows(SourceOption option) {
     final when = option.visibleWhen;
-    return when == null || choiceOf(when.key) == when.equals;
+    if (when == null) return true;
+    if (valueOf(when.key) != when.equals) return false;
+    final other = kind.option(when.key);
+    return other == null || shows(other);
   }
 
   Iterable<SourceOption> get visibleOptions => kind.options.where(shows);

@@ -1,5 +1,6 @@
 import 'package:begzar/l10n/app_localizations.dart';
 import 'package:begzar/modules/scratchpad/domain/chain_rules.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/connected_chain.dart';
 import 'package:begzar/modules/scratchpad/domain/entities/scratchpad_profile.dart';
 import 'package:begzar/modules/scratchpad/domain/entities/source_kind.dart';
 import 'package:begzar/modules/scratchpad/domain/entities/source_option.dart';
@@ -56,6 +57,7 @@ extension OptionKeyLabels on OptionKey {
     OptionKey.obfuscate => l10n.optionObfuscate,
     OptionKey.mtu => l10n.optionMtu,
     OptionKey.exitCountry => l10n.optionExitCountry,
+    OptionKey.connSwap => l10n.optionConnSwap,
   };
 }
 
@@ -167,16 +169,30 @@ String countryLabel(AppLocalizations l10n, String? code) =>
 String chainTitle(AppLocalizations l10n, ScratchpadChain chain) {
   if (chain.name.isNotEmpty) return chain.name;
   if (chain.hops.isEmpty) return l10n.scratchpadEmptyChainName;
-  return chain.hops.map((h) => h.kind.label(l10n)).join('  →  ');
+  return _hopNames(l10n, chain.hops.map((h) => h.kind));
 }
+
+/// The same for the chain a tunnel runs through.
+String connectedChainTitle(AppLocalizations l10n, ConnectedChain chain) =>
+    chain.name.isNotEmpty ? chain.name : _hopNames(l10n, chain.hops);
+
+String _hopNames(AppLocalizations l10n, Iterable<SourceKind> hops) =>
+    hops.map((kind) => kind.label(l10n)).join('  →  ');
 
 /// What a hop's card says under its name: the choices its source marks for
 /// the summary, the endpoint typed in place of a scan.
-String hopSummary(AppLocalizations l10n, ChainHop hop) {
+String hopSummary(AppLocalizations l10n, ScratchpadChain chain, int index) {
+  final hop = chain.hops[index];
   final parts = <String>[];
-  for (final option in hop.visibleOptions) {
+  for (final option in optionsInChain(chain, index)) {
+    if (option is ToggleOption && option.inSummary) {
+      if (hop.valueOf(option.key) == true) parts.add(option.key.label(l10n));
+      continue;
+    }
     if (option is CountryOption && option.inSummary) {
       final code = hop.valueOf(option.key) as String?;
+      // Automatic says nothing the option it hangs on has not.
+      if (code == null && option.visibleWhen != null) continue;
       parts.add(
         code == null
             ? countryLabel(l10n, code)

@@ -1,15 +1,21 @@
 import 'dart:async';
 
+import 'package:begzar/app/app_initializer.dart';
+import 'package:begzar/app/home_arrival.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:begzar/core/log/log.dart';
 import 'package:begzar/core/providers/analytics_provider.dart';
 import 'package:begzar/core/providers/connection_state_storage_provider.dart';
+import 'package:begzar/core/providers/launch_cover_provider.dart';
 import 'package:begzar/core/services/analytics_service.dart';
+import 'package:begzar/modules/ads/di/ads_providers.dart';
 import 'package:begzar/modules/ads/presentation/controllers/ad_skip_warning_notifier.dart';
 import 'package:begzar/modules/ads/presentation/controllers/connection_ad_gate_notifier.dart';
 import 'package:begzar/modules/ads/presentation/controllers/post_connect_ad_notifier.dart';
+import 'package:begzar/modules/app_update/presentation/controllers/force_update_notifier.dart';
 import 'package:begzar/modules/connection/di/connection_providers.dart';
+import 'package:begzar/modules/connection/domain/enums/connection_status_enum.dart';
 import 'package:begzar/modules/connection/presentation/controllers/connection_notifier.dart';
 import 'package:begzar/modules/connection/presentation/controllers/tunnel_liveness_notifier.dart';
 import 'package:begzar/modules/premium/presentation/controllers/premium_notifier.dart';
@@ -40,7 +46,8 @@ class _ConnectionLifecycleHandlerState
   ProviderSubscription? _premiumSubscription;
   bool _monitoringStarted = false;
   bool _isCheckingAdSkipWarning = false;
-  bool _isEnforcingAdGate = false;
+  Future<void>? _adGateEnforcement;
+  bool _launchAdAsked = false;
 
   @override
   void initState() {
@@ -50,6 +57,59 @@ class _ConnectionLifecycleHandlerState
       _startMonitoring();
       _checkPendingAdSkipWarning();
     });
+    ref.listenManual(
+      homeArrivalProvider,
+      (_, _) => _showLaunchAdWhenHomeShows(),
+      fireImmediately: true,
+    );
+    ref.listenManual(
+      launchCoverProvider,
+      (_, _) => _showLaunchAdWhenHomeShows(),
+    );
+  }
+
+  /// How long after home shows an ad may still open over it. Later than this
+  /// the user is already doing something, and the turn is let go.
+  static const _launchAdWindow = Duration(seconds: 5);
+
+  /// Runs the launch's ad once, when home is on screen with nothing over it.
+  ///
+  /// Not before the tunnel has been asked about and an ad the last run left
+  /// unfinished has been settled: closing this one clears the flag that says
+  /// so, and the warning about it comes first.
+  Future<void> _showLaunchAdWhenHomeShows() async {
+    if (_launchAdAsked ||
+        !ref.read(homeArrivalProvider) ||
+        ref.read(launchCoverProvider).phase != LaunchCoverPhase.done) {
+      return;
+    }
+    _launchAdAsked = true;
+    final shown = Stopwatch()..start();
+
+    try {
+      await ref.read(appInitializationProvider.future);
+    } catch (_) {}
+    if (!mounted) return;
+    if (ref.read(connectionProvider).isActive) await _enforceUnfinishedAdGate();
+    if (!mounted) return;
+
+    try {
+      await ref
+          .read(connectionAdHandlerProvider)
+          .showAdOnLaunch(
+            stillWelcome: () {
+              if (!mounted || shown.elapsed > _launchAdWindow) return false;
+              final lifecycle = WidgetsBinding.instance.lifecycleState;
+              final status = ref.read(connectionProvider).status;
+              return (lifecycle == null ||
+                      lifecycle == AppLifecycleState.resumed) &&
+                  (status == ConnectionStatus.ready || status.isActive) &&
+                  !ref.read(forceUpdateProvider).required;
+            },
+          );
+    } catch (_) {
+      // An ad must not get in the way of the launch.
+    }
   }
 
   @override
@@ -168,64 +228,64 @@ class _ConnectionLifecycleHandlerState
   /// watching anything. The gate writes down that it is running; a launch that
   /// adopts a live tunnel with that flag still set is looking at exactly that,
   /// and drops the tunnel the same way backgrounding would have.
-  Future<void> _enforceUnfinishedAdGate() async {
-    // Startup can reach this twice — the state may already be active when
-    // monitoring starts, and then change again — and both would read the flag
-    // before either cleared it.
-    if (_isEnforcingAdGate || !mounted) return;
-    _isEnforcingAdGate = true;
+  ///
+  /// Startup can reach this more than once — the state may already be active
+  /// when monitoring starts, and then change again — and each would read the
+  /// flag before the first cleared it, so they share one run.
+  Future<void> _enforceUnfinishedAdGate() => _adGateEnforcement ??=
+      _runAdGateEnforcement().whenComplete(() => _adGateEnforcement = null);
+
+  Future<void> _runAdGateEnforcement() async {
+    // A wait running now wrote the flag itself.
+    if (!mounted || ref.read(connectionAdGateProvider).isActive) return;
     _log.trace('enforce.check');
 
+    final storage = ref.read(connectionStateStorageProvider);
+
+    bool unfinished;
     try {
-      final storage = ref.read(connectionStateStorageProvider);
-
-      bool unfinished;
-      try {
-        unfinished = await storage.hasAdGateActive();
-      } catch (_) {
-        _log.warn('enforce.unreadable');
-        return;
-      }
-      if (!unfinished || !mounted) {
-        _log.trace('enforce.clear', {'unfinished': unfinished});
-        return;
-      }
-
-      try {
-        await storage.setAdGateActive(false);
-      } catch (_) {}
-
-      // Nobody exempt from ads can have earned this flag; theirs is left over
-      // from before they were exempt, and clearing it is the whole penalty.
-      if (!await _adsApplyToUser() || !mounted) {
-        _log.trace('enforce.exempt');
-        return;
-      }
-      if (!ref.read(connectionProvider).isActive) {
-        _log.trace('enforce.nothingToTake');
-        return;
-      }
-
-      _log.trace('enforce.reclaim');
-      unawaited(
-        ref
-            .read(analyticsServiceProvider)
-            .logPromotionAbandoned(cause: PromotionAbandonCause.relaunch),
-      );
-      ref.read(adSkipWarningPendingProvider.notifier).markPending();
-      try {
-        await storage.setAdSkipWarningPending(true);
-      } catch (_) {}
-
-      try {
-        await ref.read(connectionProvider.notifier).disconnect();
-      } catch (_) {}
-
-      if (!mounted) return;
-      await _checkPendingAdSkipWarning();
-    } finally {
-      _isEnforcingAdGate = false;
+      unfinished = await storage.hasAdGateActive();
+    } catch (_) {
+      _log.warn('enforce.unreadable');
+      return;
     }
+    if (!unfinished || !mounted) {
+      _log.trace('enforce.clear', {'unfinished': unfinished});
+      return;
+    }
+
+    try {
+      await storage.setAdGateActive(false);
+    } catch (_) {}
+
+    // Nobody exempt from ads can have earned this flag; theirs is left over
+    // from before they were exempt, and clearing it is the whole penalty.
+    if (!await _adsApplyToUser() || !mounted) {
+      _log.trace('enforce.exempt');
+      return;
+    }
+    if (!ref.read(connectionProvider).isActive) {
+      _log.trace('enforce.nothingToTake');
+      return;
+    }
+
+    _log.trace('enforce.reclaim');
+    unawaited(
+      ref
+          .read(analyticsServiceProvider)
+          .logPromotionAbandoned(cause: PromotionAbandonCause.relaunch),
+    );
+    ref.read(adSkipWarningPendingProvider.notifier).markPending();
+    try {
+      await storage.setAdSkipWarningPending(true);
+    } catch (_) {}
+
+    try {
+      await ref.read(connectionProvider.notifier).disconnect();
+    } catch (_) {}
+
+    if (!mounted) return;
+    await _checkPendingAdSkipWarning();
   }
 
   /// Whether ads are this user's to see at all.
@@ -327,15 +387,16 @@ class _ConnectionLifecycleHandlerState
           .hasAdSkipWarningPending();
       if ((!inMemoryPending && !storedPending) || !mounted) return;
 
-      if (!await _adsApplyToUser()) {
+      if (!await _adsApplyToUser() || !mounted) {
+        if (!mounted) return;
         await _clearAdSkipWarningPending();
         return;
       }
 
-      await _clearAdSkipWarningPending();
-      if (!mounted) return;
-
+      // Asked for before it is struck off, so an ad or an offer looking for a
+      // free screen never finds a moment when no warning seems owed.
       ref.read(adSkipWarningShowRequestProvider.notifier).request();
+      await _clearAdSkipWarningPending();
     } finally {
       _isCheckingAdSkipWarning = false;
     }

@@ -6,6 +6,7 @@ import 'package:begzar/modules/premium/domain/entities/premium_session.dart';
 import 'package:begzar/modules/premium/domain/premium_account.dart';
 import 'package:begzar/modules/premium/presentation/controllers/premium_notifier.dart';
 import 'package:begzar/modules/scratchpad/data/dtos/scratchpad_profile_dto.dart';
+import 'package:begzar/modules/scratchpad/domain/chain_rules.dart';
 import 'package:begzar/modules/scratchpad/domain/entities/scratchpad_profile.dart';
 import 'package:begzar/modules/scratchpad/domain/entities/source_kind.dart';
 import 'package:begzar/modules/scratchpad/domain/entities/source_option.dart';
@@ -26,7 +27,7 @@ PremiumSession _subscriber() => PremiumSession(
   ),
 );
 
-/// Scratchpad's default: on with MASQUE over HTTP/2, then Begzar Free, for an
+/// Scratchpad's default: on with MASQUE and a conn swap, then Begzar Free, for an
 /// account with no subscription; off for a subscriber; and only until the
 /// user changes something.
 void main() {
@@ -48,17 +49,21 @@ void main() {
     return container;
   }
 
-  test('no subscription: on, MASQUE over HTTP/2 then Begzar Free', () async {
-    final container = await start();
-    final profile = container.read(scratchpadProvider);
+  test(
+    'no subscription: on, MASQUE with a conn swap then Begzar Free',
+    () async {
+      final container = await start();
+      final profile = container.read(scratchpadProvider);
 
-    expect(profile.enabled, isTrue);
-    expect(profile.chains, hasLength(2));
-    final masque = profile.chains[0].hops.single;
-    expect(masque.kind, SourceKind.masque);
-    expect(masque.choiceOf(OptionKey.transport), OptionChoice.http2);
-    expect(profile.chains[1].hops.single.kind, SourceKind.begzarFree);
-  });
+      expect(profile.enabled, isTrue);
+      expect(profile.chains, hasLength(2));
+      final masque = profile.chains[0].hops.single;
+      expect(masque.kind, SourceKind.masque);
+      expect(masque.choiceOf(OptionKey.transport), OptionChoice.http3);
+      expect(usesConnSwap(profile.chains[0]), isTrue);
+      expect(profile.chains[1].hops.single.kind, SourceKind.begzarFree);
+    },
+  );
 
   test('a subscriber starts with it off', () async {
     final container = await start(session: _subscriber());

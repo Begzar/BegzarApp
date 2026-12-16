@@ -1,3 +1,5 @@
+import 'package:begzar/core/providers/connection_state_storage_provider.dart';
+import 'package:begzar/core/storage/connection_state_storage.dart';
 import 'package:begzar/modules/connection/di/connection_providers.dart';
 import 'package:begzar/modules/connection/domain/proxy_config_validator.dart';
 import 'package:begzar/modules/connection/domain/other_vpn_verdict.dart';
@@ -7,10 +9,14 @@ import 'package:begzar/modules/premium/di/premium_providers.dart';
 import 'package:begzar/modules/premium/domain/entities/premium_server.dart';
 import 'package:begzar/modules/premium/domain/entities/premium_server_label.dart';
 import 'package:begzar/modules/premium/presentation/controllers/premium_servers_notifier.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/connected_chain.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/scratchpad_profile.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/source_kind.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart' hide State;
 
+import '../../../../support/memory_keyed_storage.dart';
 import '../../../connection/connection_test_doubles.dart';
 import '../../premium_test_doubles.dart';
 
@@ -42,6 +48,9 @@ Future<void> settle() async {
 void main() {
   late FakeConnectionRepository connections;
   late FakePremiumRepository premium;
+  late MemoryKeyedStorage storage;
+
+  setUp(() => storage = MemoryKeyedStorage());
 
   /// The real controller graph on fakes. Nothing here builds a widget: the
   /// point of these tests is that the list's controller keeps up with the
@@ -55,6 +64,9 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         connectionRepositoryProvider.overrideWithValue(connections),
+        connectionStateStorageProvider.overrideWithValue(
+          ConnectionStateStorage(storage: storage),
+        ),
         premiumRepositoryProvider.overrideWithValue(premium),
         connectionServiceProvider.overrideWith(
           (ref) => testConnectionService(
@@ -92,6 +104,90 @@ void main() {
       expect(state.activeConfigId, beta.configs.first.id);
     },
   );
+
+  group('a Scratchpad chain', () {
+    const profile = ScratchpadProfile(
+      enabled: true,
+      chains: [
+        ScratchpadChain(
+          id: 'off',
+          enabled: false,
+          hops: [ChainHop(id: 'a', kind: SourceKind.warp)],
+        ),
+        ScratchpadChain(
+          id: 'on',
+          name: 'Work',
+          hops: [ChainHop(id: 'b', kind: SourceKind.masque)],
+        ),
+      ],
+    );
+    const chain = ConnectedChain(
+      number: 2,
+      name: 'Work',
+      hops: [SourceKind.masque],
+    );
+
+    test('is what is connected, not the server connected last', () async {
+      connections = FakeConnectionRepository(
+        testVerdicts: {'Alpha · Main': right(true)},
+      );
+      final alpha = _server('Alpha', ['Main']);
+      final container = buildContainer([alpha]);
+      final connection = container.read(connectionProvider.notifier);
+      await connection.connectWithPremium();
+      await settle();
+      await connection.disconnect();
+
+      await connection.connectWithScratchpad(profile, entitled: true);
+      await settle();
+
+      expect(container.read(connectionProvider).chain, chain);
+      final state = container.read(premiumServersProvider);
+      expect(state.activeConfigId, isNull);
+      expect(state.lastConnectedConfigId, alpha.configs.first.id);
+
+      await connection.disconnect();
+      expect(container.read(connectionProvider).chain, isNull);
+    });
+
+    test('is still named by a launch that adopts its tunnel', () async {
+      connections = FakeConnectionRepository();
+      final first = buildContainer([
+        _server('Alpha', ['Main']),
+      ]);
+      await first
+          .read(connectionProvider.notifier)
+          .connectWithScratchpad(profile, entitled: true);
+
+      final relaunched = buildContainer([
+        _server('Alpha', ['Main']),
+      ]);
+      await relaunched.read(connectionProvider.notifier).reconcileWithNative();
+      await settle();
+
+      expect(relaunched.read(connectionProvider).adopted, isTrue);
+      expect(relaunched.read(connectionProvider).chain, chain);
+      expect(relaunched.read(premiumServersProvider).activeConfigId, isNull);
+    });
+
+    test('is forgotten once a server is connected', () async {
+      connections = FakeConnectionRepository(
+        testVerdicts: {'Alpha · Main': right(true)},
+      );
+      final container = buildContainer([
+        _server('Alpha', ['Main']),
+      ]);
+      final connection = container.read(connectionProvider.notifier);
+      await connection.connectWithScratchpad(profile, entitled: true);
+      await connection.disconnect();
+      await connection.connectWithPremium();
+      await settle();
+
+      expect(container.read(connectionProvider).chain, isNull);
+      expect(storage.values, isNot(contains('connected_chain')));
+      expect(container.read(premiumServersProvider).activeConfigId, isNotNull);
+    });
+  });
 
   test('a config picked by hand becomes the active one', () async {
     connections = FakeConnectionRepository(

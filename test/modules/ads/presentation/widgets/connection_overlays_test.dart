@@ -1,7 +1,9 @@
 import 'package:begzar/core/providers/analytics_provider.dart';
+import 'package:begzar/core/services/analytics_service.dart';
 import 'package:begzar/l10n/app_localizations.dart';
 import 'package:begzar/modules/ads/di/ads_providers.dart';
 import 'package:begzar/modules/ads/domain/entities/advertisement.dart';
+import 'package:begzar/modules/ads/presentation/controllers/ad_overlay_back_handler.dart';
 import 'package:begzar/modules/ads/presentation/controllers/connection_ad_gate_notifier.dart';
 import 'package:begzar/modules/ads/presentation/controllers/post_connect_ad_notifier.dart';
 import 'package:begzar/modules/ads/presentation/states/post_connect_ad_state.dart';
@@ -147,6 +149,50 @@ class _FailingBannerCache implements BaseCacheManager {
 }
 
 void main() {
+  group('the note on what leaving costs', () {
+    testWidgets('is shown while a tunnel hangs on the wait', (tester) async {
+      await _pumpOverlay(
+        tester,
+        analytics: RecordingAnalytics(),
+        enforceWait: true,
+      );
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(ConnectionOverlays)),
+      );
+      expect(find.text(l10n.adStayNote), findsOneWidget);
+      await _runTheWaitOut(tester);
+      expect(
+        tester
+            .widget<AnimatedOpacity>(
+              find
+                  .ancestor(
+                    of: find.text(l10n.adStayNote),
+                    matching: find.byType(AnimatedOpacity),
+                  )
+                  .first,
+            )
+            .opacity,
+        0,
+      );
+    });
+
+    testWidgets('is left out of an ad that can be closed at once', (
+      tester,
+    ) async {
+      final container = await _pumpOverlay(
+        tester,
+        analytics: RecordingAnalytics(),
+        enforceWait: false,
+      );
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(ConnectionOverlays)),
+      );
+      expect(find.text(l10n.adStayNote), findsNothing);
+      expect(container.read(adOverlayBackHandlerProvider).handleBack(), isTrue);
+      expect(container.read(postConnectAdProvider), isNull);
+    });
+  });
+
   group('ConnectionOverlays', () {
     testWidgets('should record a tap during the wait as selected mid-wait', (
       tester,
@@ -165,6 +211,7 @@ void main() {
           #promotionName: 'title',
           #duringWait: true,
           #opened: false,
+          #slot: PromotionSlot.postConnect,
         },
       ]);
     });
@@ -185,6 +232,7 @@ void main() {
           #promotionName: 'title',
           #duringWait: false,
           #opened: true,
+          #slot: PromotionSlot.postConnect,
         },
       ]);
     });

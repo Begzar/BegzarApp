@@ -48,21 +48,19 @@ class _HopOptionsSheet extends ConsumerWidget {
     final l10n = context.l10n;
     final palette = SettingsPalette.of(context);
     final tones = ScratchpadPalette.of(context);
-    final (hop, index, count) = ref.watch(
-      scratchpadProvider.select((p) {
-        final hops = p.chainById(chainId)?.hops ?? const <ChainHop>[];
-        for (var i = 0; i < hops.length; i++) {
-          if (hops[i].id == hopId) return (hops[i], i, hops.length);
-        }
-        return (null, 0, 0);
-      }),
+    final chain = ref.watch(
+      scratchpadProvider.select((p) => p.chainById(chainId)),
     );
-    if (hop == null) return const SizedBox.shrink();
+    final index = chain?.hops.indexWhere((h) => h.id == hopId) ?? -1;
+    if (chain == null || index < 0) return const SizedBox.shrink();
+    final hop = chain.hops[index];
+    final count = chain.hops.length;
 
     final notifier = ref.read(scratchpadProvider.notifier);
     void set(OptionKey key, Object? value) =>
         notifier.setHopValue(chainId, hopId, key, value);
     final missing = missingFields(hop);
+    final options = optionsInChain(chain, index);
 
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -139,7 +137,7 @@ class _HopOptionsSheet extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  for (final option in hop.visibleOptions)
+                  for (final option in options)
                     Padding(
                       key: ValueKey('${hop.id}/${option.key.name}'),
                       padding: EdgeInsets.only(
@@ -222,9 +220,11 @@ class _OptionField extends StatelessWidget {
       ),
       ToggleOption() => _ToggleField(
         label: option.key.label(l10n),
-        hint: option.key == OptionKey.obfuscate
-            ? l10n.optionObfuscateHint
-            : null,
+        hint: switch (option.key) {
+          OptionKey.obfuscate => l10n.optionObfuscateHint,
+          OptionKey.connSwap => l10n.optionConnSwapHint,
+          _ => null,
+        },
         value: value as bool,
         onChanged: onChanged,
       ),

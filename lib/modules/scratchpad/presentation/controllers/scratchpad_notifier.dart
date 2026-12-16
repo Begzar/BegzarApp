@@ -13,7 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 /// The Scratchpad profile: what the screens edit and what a connect reads.
 ///
 /// Until the user changes something it is the default: two example chains,
-/// MASQUE over HTTP/2 and then Begzar Free, switched on for an account with
+/// MASQUE over HTTP/3 with a conn swap and then Begzar Free, switched on for an account with
 /// no subscription and off for a subscriber, whose quick connect is the
 /// premium list. The default follows the account as it signs in, lapses or
 /// signs out, and is never stored; the first change the user makes is, and
@@ -64,11 +64,8 @@ class ScratchpadNotifier extends Notifier<ScratchpadProfile> {
       ScratchpadChain(
         id: _id('c'),
         hops: [
-          ChainHop(
-            id: _id('h'),
-            kind: SourceKind.masque,
-            values: const {OptionKey.transport: OptionChoice.http2},
-          ),
+          // Over HTTP/3 with a conn swap, which are MASQUE's own defaults.
+          ChainHop(id: _id('h'), kind: SourceKind.masque),
         ],
       ),
       ScratchpadChain(

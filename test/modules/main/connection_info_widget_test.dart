@@ -18,6 +18,8 @@ import 'package:begzar/modules/premium/presentation/controllers/premium_servers_
 import 'package:begzar/modules/premium/presentation/states/premium_servers_state.dart';
 import 'package:begzar/modules/premium/presentation/states/premium_state.dart';
 import 'package:begzar/modules/premium/presentation/widgets/premium_server_icon.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/connected_chain.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/source_kind.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -33,13 +35,14 @@ import 'package:shimmer/shimmer.dart';
 /// entity, so replacing it costs nothing and keeps the real services out of a
 /// widget test.
 class _FixedConnection extends ConnectionNotifier {
-  _FixedConnection(this.status);
+  _FixedConnection(this.status, [this.chain]);
 
   final ConnectionStatus status;
+  final ConnectedChain? chain;
 
   @override
   ConnectionEntity build() =>
-      ConnectionEntity.create().copyWith(status: status);
+      ConnectionEntity.create().copyWith(status: status, chain: chain);
 }
 
 /// Reports a fixed latency, so the pill can be drawn in the state that shows
@@ -94,11 +97,12 @@ Widget _pillUnderTest(
   AsyncValue<int?> ping = const AsyncValue.data(null),
   (PremiumState, PremiumServersState)? premium,
   TunnelLiveness liveness = const TunnelLiveness(),
+  ConnectedChain? chain,
 }) {
   return ProviderScope(
     overrides: [
       connectionProvider.overrideWith(
-        () => _FixedConnection(ConnectionStatus.connected),
+        () => _FixedConnection(ConnectionStatus.connected, chain),
       ),
       ipInfoProvider.overrideWith((ref) async => reading),
       pingProvider.overrideWith(() => _FixedPing(ping)),
@@ -311,6 +315,48 @@ void main() {
       );
       expect(flag.flagCode, 'se');
       expect(find.text(brazil.flagEmoji), findsNothing);
+    });
+
+    testWidgets('should be the lookup\'s flag through a Scratchpad chain', (
+      tester,
+    ) async {
+      _drawOnAHandset(tester);
+      await tester.pumpWidget(
+        _pillUnderTest(
+          right(anExit),
+          chain: const ConnectedChain(number: 1, hops: [SourceKind.warp]),
+          premium: (
+            PremiumSignedIn(
+              account: PremiumAccount(
+                username: 'someone',
+                expireDate: DateTime.now()
+                    .add(const Duration(days: 30))
+                    .toIso8601String(),
+              ),
+            ),
+            const PremiumServersState(
+              servers: [
+                PremiumServer(
+                  id: 7,
+                  name: 'Brazil',
+                  configs: [
+                    PremiumServerConfig(
+                      id: 41,
+                      name: 'BR-01',
+                      url: 'vless://one',
+                    ),
+                  ],
+                ),
+              ],
+              activeConfigId: 41,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text(anExit.flagEmoji), findsOneWidget);
+      expect(find.byType(PremiumServerIcon), findsNothing);
     });
 
     // The free tier, or a server list that never loaded: no server is named,

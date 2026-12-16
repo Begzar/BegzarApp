@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:begzar/core/services/analytics_service.dart';
 import 'package:begzar/modules/ads/domain/entities/advertisement.dart';
 import 'package:begzar/modules/ads/presentation/states/post_connect_ad_state.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,10 +28,14 @@ class PostConnectAdNotifier extends Notifier<PostConnectAdState?> {
     state = PostConnectAdState.ready(ad, enforceWait: enforceWait);
   }
 
-  Future<void> showAndWait(Advertisement ad, {bool enforceWait = false}) {
+  Future<void> showAndWait(
+    Advertisement ad, {
+    bool enforceWait = false,
+    PromotionSlot slot = PromotionSlot.postConnect,
+  }) {
     _dismissCompleter?.complete();
     _dismissCompleter = Completer<void>();
-    state = PostConnectAdState.ready(ad, enforceWait: enforceWait);
+    state = PostConnectAdState.ready(ad, enforceWait: enforceWait, slot: slot);
     return _dismissCompleter!.future;
   }
 

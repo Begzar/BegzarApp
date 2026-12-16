@@ -25,6 +25,10 @@
   "accountInactiveSupportMessage": "Hello, my Premium account has been deactivated and I need help.",
   "premiumSupportMessage": "Hello, I would like to purchase a Begzar Premium subscription.",
   "conn_connecting": "Connecting",
+  "connectingWords": "Fighting firewalls|Dodging firewalls|Fooling filters|Dodging filters|Digging a tunnel|Tunneling|Burrowing|Going deep|Encrypting|Scrambling data|Shuffling keys|Trading keys|Turning keys|Picking locks|Shaking hands|Hiding your IP|Masking your IP|Going incognito|Going stealth|Cloaking|In disguise|Sneaking past|Slipping through|Tiptoeing|Evading snoops|Losing trackers|Ditching trackers|Blocking spies|Covering tracks|Finding an exit|Finding a route|Rerouting|Routing packets|Herding packets|Sealing packets|Sneaking packets|Hopping servers|Waking servers|Pinging servers|Racing servers|Hopping borders|Crossing borders|Breaking walls|Climbing walls|Opening gates|Building bridges|Resolving DNS|Unblocking|Bypassing|Breaking free|Raising shields|Securing the line|Calling the exit|Plotting escape",
+  "@connectingWords": {
+    "description": "What the home title says while connecting, one at a time, separated by |. Not a translation of each other: each language has its own playful phrases about what a VPN does, at most 18 characters so they fit the line at full size, and free of double meanings."
+  },
   "conn_disconnecting": "Disconnecting",
   "conn_connected": "Protected",
   "conn_error": "Couldn't connect",
@@ -319,7 +323,7 @@
   "paywallTitle": "Go Premium",
   "paywallCompareHeading": "What you get",
   "paywallRowAds": "Ads",
-  "paywallBasicAds": "Every time",
+  "paywallBasicAds": "Regularly",
   "paywallPremiumAds": "None",
   "paywallRowCountry": "Country",
   "paywallBasicCountry": "Automatic",
@@ -514,6 +518,14 @@
   "serverRowChoose": "Choose a server",
   "serverRowChooseHint": "Tap to see what is available",
   "serverRowChooseHintDesktop": "Click to see what is available",
+  "serverRowChain": "Scratchpad chain {number}",
+  "@serverRowChain": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
   "serverRowWithdrawn": "Removed · pick another server",
   "serverRowPremium": "Premium servers",
   "serverRowPremiumHint": "Choose your location, skip the ads",
@@ -589,6 +601,13 @@
   },
   "adSkipWarningTitle": "Connection Disconnected",
   "adSkipWarningMessage": "Your connection was disconnected because you did not watch the ad until the end. To remove ads, purchase the Premium version.",
+  "adStayNote": "Stay in the app until the countdown ends. Leaving early disconnects the VPN.",
+  "upsellTitle": "Want a faster connection?",
+  "upsellMessage": "Not satisfied with your connection speed or quality? Upgrade to Premium for faster speeds, more stable connections, and a better VPN experience.",
+  "upsellUpgrade": "Upgrade to Premium",
+  "upsellLater": "Maybe Later",
+  "upsellFailedTitle": "The connection didn't go through",
+  "upsellFailedMessage": "Premium adds more servers to try. It may help, but we can't promise it will fix this problem.",
   "close": "Close",
   "linkOpenFailed": "Unable to open link",
   "errSubscriptionRequired": "Sign in with an active Premium subscription first",
@@ -849,6 +868,8 @@
   "optionSni": "SNI",
   "optionObfuscate": "Obfuscate handshake",
   "optionObfuscateHint": "Sends junk packets first, so filters miss the handshake",
+  "optionConnSwap": "Conn swap",
+  "optionConnSwapHint": "Opens the connection in another country, then moves it onto your own line: you browse from there without the detour. Connecting takes a few seconds longer.",
   "optionMtu": "MTU",
   "optionMtuRange": "Between {min} and {max}",
   "@optionMtuRange": {

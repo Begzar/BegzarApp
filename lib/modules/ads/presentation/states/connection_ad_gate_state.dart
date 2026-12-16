@@ -1,4 +1,4 @@
-/// The post-connect ad gate: whether an ad is holding the screen, and for how
+/// The timed ad's gate: whether an ad is holding the screen, and for how
 /// much longer.
 class ConnectionAdGateState {
   const ConnectionAdGateState({
@@ -7,6 +7,7 @@ class ConnectionAdGateState {
     this.remainingSeconds = 0,
     this.forceClosed = false,
     this.openedAdClick = false,
+    this.awaitingReturn = false,
   });
 
   final bool isActive;
@@ -18,12 +19,17 @@ class ConnectionAdGateState {
   /// must not count as skipping the wait, and must not drop the connection.
   final bool openedAdClick;
 
+  /// The ad came up while the app was already away, so its wait has not begun
+  /// and there is nothing yet to have walked out on.
+  final bool awaitingReturn;
+
   ConnectionAdGateState copyWith({
     bool? isActive,
     bool? canClose,
     int? remainingSeconds,
     bool? forceClosed,
     bool? openedAdClick,
+    bool? awaitingReturn,
   }) {
     return ConnectionAdGateState(
       isActive: isActive ?? this.isActive,
@@ -31,6 +37,7 @@ class ConnectionAdGateState {
       remainingSeconds: remainingSeconds ?? this.remainingSeconds,
       forceClosed: forceClosed ?? this.forceClosed,
       openedAdClick: openedAdClick ?? this.openedAdClick,
+      awaitingReturn: awaitingReturn ?? this.awaitingReturn,
     );
   }
 
@@ -45,7 +52,7 @@ class ConnectionAdGateState {
   /// Apple exemption on — an exemption that also handed every iOS and macOS
   /// user a way to keep the tunnel without watching anything.
   bool shouldPenalizeBackground({required bool connectionActive}) {
-    if (!isActive || canClose || openedAdClick) {
+    if (!isActive || canClose || openedAdClick || awaitingReturn) {
       return false;
     }
     return connectionActive;

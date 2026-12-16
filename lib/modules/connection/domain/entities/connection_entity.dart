@@ -1,5 +1,6 @@
 import 'package:begzar/modules/connection/domain/enums/connection_status_enum.dart';
 import 'package:begzar/modules/connection/domain/value_objects/ping_result.dart';
+import 'package:begzar/modules/scratchpad/domain/entities/connected_chain.dart';
 
 /// The connection, as a value.
 ///
@@ -25,6 +26,7 @@ class ConnectionEntity {
     this.lastPingResult,
     this.errorMessage,
     this.adopted = false,
+    this.chain,
   });
 
   /// A connection nothing has been asked of yet.
@@ -46,11 +48,16 @@ class ConnectionEntity {
   /// per connect, the post-connect ad above all, reads this to tell them apart.
   final bool adopted;
 
+  /// The Scratchpad chain the tunnel runs through, or null when it runs
+  /// through a server, or when there is no tunnel.
+  final ConnectedChain? chain;
+
   /// State transition methods
   ConnectionEntity connecting() => copyWith(
     status: ConnectionStatus.connecting,
     errorMessage: null,
     adopted: false,
+    chain: null,
   );
 
   /// [at] is when the tunnel came up, where the platform can say — the home
@@ -59,11 +66,16 @@ class ConnectionEntity {
   /// connect this app just performed, where the two are the same moment.
   ///
   /// [adopted] marks a tunnel that was already up; see the field.
-  ConnectionEntity connected({DateTime? at, bool adopted = false}) => copyWith(
+  ConnectionEntity connected({
+    DateTime? at,
+    bool adopted = false,
+    ConnectedChain? chain,
+  }) => copyWith(
     status: ConnectionStatus.connected,
     connectedAt: at ?? DateTime.now(),
     errorMessage: null,
     adopted: adopted,
+    chain: chain,
   );
 
   ConnectionEntity disconnecting() =>
@@ -73,12 +85,14 @@ class ConnectionEntity {
     status: ConnectionStatus.ready,
     errorMessage: null,
     adopted: false,
+    chain: null,
   );
 
   ConnectionEntity failed(String error) => copyWith(
     status: ConnectionStatus.error,
     errorMessage: error,
     adopted: false,
+    chain: null,
   );
 
   /// The tunnel dropped and the kill switch holds traffic. The session it
@@ -87,6 +101,7 @@ class ConnectionEntity {
     status: ConnectionStatus.blocked,
     errorMessage: null,
     adopted: false,
+    chain: null,
   );
 
   ConnectionEntity withPingResult(PingResult result) =>
@@ -108,6 +123,7 @@ class ConnectionEntity {
     PingResult? lastPingResult,
     Object? errorMessage = _unset,
     bool? adopted,
+    Object? chain = _unset,
   }) => ConnectionEntity(
     status: status ?? this.status,
     connectedAt: connectedAt ?? this.connectedAt,
@@ -116,6 +132,7 @@ class ConnectionEntity {
         ? this.errorMessage
         : errorMessage as String?,
     adopted: adopted ?? this.adopted,
+    chain: identical(chain, _unset) ? this.chain : chain as ConnectedChain?,
   );
 
   /// Equality covers every field, because every field is one a transition can
@@ -128,12 +145,19 @@ class ConnectionEntity {
         other.connectedAt == connectedAt &&
         other.lastPingResult == lastPingResult &&
         other.errorMessage == errorMessage &&
-        other.adopted == adopted;
+        other.adopted == adopted &&
+        other.chain == chain;
   }
 
   @override
-  int get hashCode =>
-      Object.hash(status, connectedAt, lastPingResult, errorMessage, adopted);
+  int get hashCode => Object.hash(
+    status,
+    connectedAt,
+    lastPingResult,
+    errorMessage,
+    adopted,
+    chain,
+  );
 
   @override
   String toString() =>

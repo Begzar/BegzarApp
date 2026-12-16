@@ -86,11 +86,15 @@ HomeSurfaceChoice? homeSurfaceChoice(
 }
 
 /// The tint both the server row and the IP reading draw their glass from.
+///
+/// [onChain] is a tunnel running through a Scratchpad chain, which is as live
+/// as one on a server of the list.
 Color homeSurfaceBorderColor(
   PremiumPalette palette, {
   required PremiumState premium,
   required PremiumServersState servers,
   required ConnectionStatus status,
+  bool onChain = false,
 }) {
   const live = PremiumPalette.liveAlpha;
   final lapse = homeSurfaceLapse(premium);
@@ -101,7 +105,7 @@ Color homeSurfaceBorderColor(
     HomeSurfaceLapse.inactive => palette.offerRestore.withValues(alpha: live),
     HomeSurfaceLapse.none when status == ConnectionStatus.connecting =>
       palette.amber.withValues(alpha: live),
-    HomeSurfaceLapse.none when servers.activeConfigId != null =>
+    HomeSurfaceLapse.none when onChain || servers.activeConfigId != null =>
       palette.blue.withValues(alpha: live),
     // The config connected last earns no tint: the dial will not use it, so a
     // tinted surface would read as a server still picked.
@@ -119,6 +123,7 @@ Color homeServerRowBorderColor(
   required PremiumState premium,
   required PremiumServersState servers,
   required ConnectionStatus status,
+  bool onChain = false,
 }) {
   if (homeSurfaceChoice(premium, servers)?.withdrawn ?? false) {
     return palette.amberInk.withValues(alpha: PremiumPalette.liveAlpha);
@@ -128,5 +133,6 @@ Color homeServerRowBorderColor(
     premium: premium,
     servers: servers,
     status: status,
+    onChain: onChain,
   );
 }

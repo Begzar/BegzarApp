@@ -85,6 +85,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get conn_connecting => '连接中';
 
   @override
+  String get connectingWords =>
+      '大战防火墙|智斗防火墙|绕过防火墙|躲避过滤器|穿越高墙|挖掘隧道|搭建隧道|潜入地下|加密中|打乱数据|生成密钥|交换密钥|转动钥匙|开锁中|与服务器握手|隐藏 IP|更换 IP|戴上面具|乔装打扮|隐身中|悄悄溜过|潜行中|抹去足迹|甩掉追踪器|躲开窥探|屏蔽间谍|寻找出口|寻找路线|切换路线|规划路由|打包数据|护送数据包|唤醒服务器|呼叫服务器|服务器赛跑|挑选服务器|跨越边界|打开大门|搭桥中|解析 DNS|解除封锁|升起护盾|加固线路|策划逃脱|冲破束缚|奔向自由';
+
+  @override
   String get conn_disconnecting => '断开中';
 
   @override
@@ -659,7 +663,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get paywallRowAds => '广告';
 
   @override
-  String get paywallBasicAds => '每次都有';
+  String get paywallBasicAds => '经常出现';
 
   @override
   String get paywallPremiumAds => '无';
@@ -1033,6 +1037,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get serverRowChooseHintDesktop => '点击查看可用的服务器';
 
   @override
+  String serverRowChain(int number) {
+    return 'Scratchpad 链 $number';
+  }
+
+  @override
   String get serverRowWithdrawn => '已移除 · 请选择其他服务器';
 
   @override
@@ -1157,6 +1166,27 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get adSkipWarningMessage => '由于您未看完广告，连接已断开。购买高级版可移除广告。';
+
+  @override
+  String get adStayNote => '请在倒计时结束前留在应用内，提前离开会断开 VPN。';
+
+  @override
+  String get upsellTitle => '想要更快的连接？';
+
+  @override
+  String get upsellMessage => '对连接速度或质量不满意？升级到高级版，享受更快的速度、更稳定的连接和更好的 VPN 体验。';
+
+  @override
+  String get upsellUpgrade => '升级到高级版';
+
+  @override
+  String get upsellLater => '以后再说';
+
+  @override
+  String get upsellFailedTitle => '连接未成功';
+
+  @override
+  String get upsellFailedMessage => '高级版提供更多可尝试的服务器。这可能有帮助，但我们无法保证能解决此问题。';
 
   @override
   String get close => '关闭';
@@ -1783,6 +1813,13 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get optionObfuscateHint =>
       'Sends junk packets first, so filters miss the handshake';
+
+  @override
+  String get optionConnSwap => '连接切换';
+
+  @override
+  String get optionConnSwapHint =>
+      '先在其他国家建立连接，再转到您自己的线路上：出口在该国，却不用绕路。连接会多花几秒钟。';
 
   @override
   String get optionMtu => 'MTU';

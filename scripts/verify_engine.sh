@@ -121,10 +121,28 @@ zip_members() {
     unzip -Z1 "$1"
   elif command -v bsdtar >/dev/null 2>&1; then
     bsdtar -tf "$1"
+  elif zip_python="$(zip_lister_python)"; then
+    # The hosted Windows runner's Git Bash ships neither tool any more; every
+    # runner has Python, and its zipfile reads the archive the same way.
+    "$zip_python" -c 'import sys, zipfile; print("\n".join(zipfile.ZipFile(sys.argv[1]).namelist()))' "$1"
   else
-    printf 'neither unzip nor bsdtar is installed to list %s\n' "$1" >&2
+    printf 'none of unzip, bsdtar or python is installed to list %s\n' "$1" >&2
     return 1
   fi
+}
+
+# The Python that can list a zip: python3, or python where only that name is on
+# the PATH, as on Windows. Fails when there is neither.
+zip_lister_python() {
+  local candidate
+  for candidate in python3 python; do
+    if command -v "$candidate" >/dev/null 2>&1 &&
+      "$candidate" -c 'import zipfile' >/dev/null 2>&1; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
 }
 
 # Every file name a Windows zip or directory holds, one per line and without

@@ -1,11 +1,17 @@
+import 'package:begzar/app/app_initializer.dart';
 import 'package:begzar/app/connection_lifecycle_handler.dart';
+import 'package:begzar/app/home_arrival.dart';
 import 'package:begzar/core/data/local/secure_storage/flutter_secure_storage_provider.dart';
 import 'package:begzar/core/domain/errors/user_facing_error_keys.dart';
 import 'package:begzar/core/providers/analytics_provider.dart';
 import 'package:begzar/core/providers/api_provider.dart';
 import 'package:begzar/core/providers/connection_state_storage_provider.dart';
 import 'package:begzar/core/services/analytics_service.dart';
+import 'package:begzar/modules/ads/application/services/ad_manager.dart';
+import 'package:begzar/modules/ads/di/ads_providers.dart';
 import 'package:begzar/modules/ads/domain/entities/advertisement.dart';
+import 'package:begzar/modules/ads/presentation/ad_banner_prewarmer.dart';
+import 'package:begzar/modules/ads/presentation/controllers/ad_skip_warning_notifier.dart';
 import 'package:begzar/modules/ads/presentation/controllers/connection_ad_gate_notifier.dart';
 import 'package:begzar/modules/ads/presentation/controllers/post_connect_ad_notifier.dart';
 import 'package:begzar/modules/ads/presentation/states/post_connect_ad_state.dart';
@@ -77,14 +83,39 @@ class _ShowingAd extends PostConnectAdNotifier {
       PostConnectAdState.ready(_ad(), enforceWait: true);
 }
 
+class _PreparedAd implements AdManager {
+  @override
+  Advertisement? get preparedAd => _ad();
+
+  @override
+  Future<void> initialize() async {}
+
+  @override
+  Future<void> prepareNextAd() async {}
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _NoopPrewarmer implements AdBannerPrewarmer {
+  const _NoopPrewarmer();
+
+  @override
+  Future<void> warm(Advertisement ad) async {}
+}
+
 ProviderContainer _container({
   required RecordingAnalytics analytics,
   required bool adopted,
   FakeConnectionRepository? connections,
+  MemoryKeyedStorage? storage,
+  bool atLaunch = false,
 }) {
   final container = ProviderContainer(
     overrides: [
-      flutterSecureStorageProvider.overrideWithValue(MemoryKeyedStorage()),
+      flutterSecureStorageProvider.overrideWithValue(
+        storage ?? MemoryKeyedStorage(),
+      ),
       premiumRepositoryProvider.overrideWithValue(FakePremiumRepository()),
       proxyCoreAdapterProvider.overrideWithValue(_QuietAdapter()),
       connectionRepositoryProvider.overrideWithValue(
@@ -92,7 +123,13 @@ ProviderContainer _container({
       ),
       apiV2ServiceProvider.overrideWithValue(FakeApiV2Service()),
       connectionProvider.overrideWith(() => _LiveTunnel(adopted: adopted)),
-      postConnectAdProvider.overrideWith(_ShowingAd.new),
+      // At launch nothing is on screen yet, and one ad is already stored.
+      if (atLaunch) ...[
+        adManagerProvider.overrideWithValue(_PreparedAd()),
+        adBannerPrewarmerProvider.overrideWithValue(const _NoopPrewarmer()),
+        appInitializationProvider.overrideWith((ref) async {}),
+      ] else
+        postConnectAdProvider.overrideWith(_ShowingAd.new),
       analyticsServiceProvider.overrideWithValue(analytics),
     ],
   );
@@ -121,6 +158,52 @@ Future<void> _settle(WidgetTester tester) async {
 }
 
 void main() {
+  group('the ad at launch', () {
+    testWidgets('waits for home, and leaving it costs nothing', (tester) async {
+      addTearDown(
+        () => tester.binding.handleAppLifecycleStateChanged(
+          AppLifecycleState.resumed,
+        ),
+      );
+      final container = _container(
+        analytics: RecordingAnalytics(),
+        adopted: true,
+        atLaunch: true,
+      );
+      await _pumpHandler(tester, container);
+      await _settle(tester);
+      expect(container.read(postConnectAdProvider), isNull);
+
+      container.read(homeArrivalProvider.notifier).arrived();
+      await _settle(tester);
+      expect(container.read(postConnectAdProvider)?.slot, PromotionSlot.launch);
+      expect(container.read(connectionProvider).isActive, isTrue);
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await _settle(tester);
+      expect(container.read(connectionProvider).isActive, isTrue);
+    });
+
+    testWidgets('gives way to the warning for one left unfinished', (
+      tester,
+    ) async {
+      final storage = MemoryKeyedStorage({'ad_gate_active': 'true'});
+      final container = _container(
+        analytics: RecordingAnalytics(),
+        adopted: true,
+        atLaunch: true,
+        storage: storage,
+      );
+      container.read(homeArrivalProvider.notifier).arrived();
+      await _pumpHandler(tester, container);
+      await _settle(tester);
+
+      expect(container.read(connectionProvider).isActive, isFalse);
+      expect(container.read(adSkipWarningShowRequestProvider), isTrue);
+      expect(container.read(postConnectAdProvider), isNull);
+    });
+  });
+
   group('ConnectionLifecycleHandler', () {
     testWidgets('should record leaving mid-wait as abandoned in background', (
       tester,

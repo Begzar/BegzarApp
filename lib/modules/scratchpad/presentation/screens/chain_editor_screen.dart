@@ -191,12 +191,7 @@ class ChainEditorScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const PathConnector(),
-                        _HopCard(
-                          chainId: chainId,
-                          hop: hop,
-                          index: index,
-                          count: hops.length,
-                        ),
+                        _HopCard(chain: chain, index: index),
                       ],
                     );
                   },
@@ -211,25 +206,21 @@ class ChainEditorScreen extends ConsumerWidget {
 }
 
 class _HopCard extends ConsumerWidget {
-  const _HopCard({
-    required this.chainId,
-    required this.hop,
-    required this.index,
-    required this.count,
-  });
+  const _HopCard({required this.chain, required this.index});
 
-  final String chainId;
-  final ChainHop hop;
+  final ScratchpadChain chain;
   final int index;
-  final int count;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final palette = SettingsPalette.of(context);
     final tones = ScratchpadPalette.of(context);
+    final chainId = chain.id;
+    final hop = chain.hops[index];
+    final count = chain.hops.length;
     final missing = missingFields(hop);
-    final summary = hopSummary(l10n, hop);
+    final summary = hopSummary(l10n, chain, index);
 
     return ScratchpadCard(
       onTap: () =>

@@ -1,9 +1,22 @@
 import 'dart:convert';
 
+import 'package:begzar/core/errors/api_failure.dart';
+import 'package:begzar/core/security/device_identity.dart';
 import 'package:begzar/modules/ads/data/repositories/ads_repository.dart';
+import 'package:begzar_engine/begzar_engine.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/fake_begzar_backend.dart';
 import '../../support/memory_keyed_storage.dart';
+
+class _FixedIdentity implements DeviceIdentity {
+  @override
+  Future<String> getOrCreate() async => 'device';
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 Map<String, dynamic> _adJson({
   required int id,
@@ -36,6 +49,42 @@ void _seed(
 }
 
 void main() {
+  // The default chain connects without the free server list, which was the only
+  // thing that registered a session: a new install never got an ad.
+  test('getAds registers a session when the install has none', () async {
+    final store = MemoryKeyedStorage();
+    String? askedWith;
+    final backend = FakeBegzarBackend(
+      onFetchPromotions: (sessionKey, _) async {
+        askedWith = sessionKey;
+        return const BackendAnswer([]);
+      },
+    );
+
+    final ads = await AdsRepository(
+      storage: store,
+      backend: backend,
+      deviceIdentity: _FixedIdentity(),
+      ensureSessionToken: () async => right('fresh-key'),
+    ).getAds();
+
+    expect(ads, isEmpty);
+    expect(askedWith, 'fresh-key');
+  });
+
+  test('getAds reports it could not ask when no session can be had', () async {
+    final backend = FakeBegzarBackend();
+    final ads = await AdsRepository(
+      storage: MemoryKeyedStorage(),
+      backend: backend,
+      deviceIdentity: _FixedIdentity(),
+      ensureSessionToken: () async => left(const TimeoutFailure()),
+    ).getAds();
+
+    expect(ads, isNull);
+    expect(backend.calls, isEmpty);
+  });
+
   test(
     'readCachedAds returns the stored list highest priority first',
     () async {

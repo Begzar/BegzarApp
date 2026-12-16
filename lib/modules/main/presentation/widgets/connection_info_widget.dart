@@ -121,7 +121,12 @@ class ConnectionInfoWidget extends ConsumerWidget {
         connectionState.status == ConnectionStatus.connected || blocked;
     final stalled =
         blocked || (visible && ref.watch(tunnelLivenessProvider).isDead);
-    final serverFlagCode = homeSurfaceChoice(premium, servers)?.flagCode;
+    final onChain = connectionState.chain != null;
+    // A chain comes out wherever its last hop does, which no server in the
+    // list can say, so its flag is the address lookup's.
+    final serverFlagCode = onChain
+        ? null
+        : homeSurfaceChoice(premium, servers)?.flagCode;
     // A stalled tunnel's card asks for something to be done, so it wears the
     // warning tint rather than the one it shares with the server row.
     final surfaceBorder = stalled
@@ -133,6 +138,7 @@ class ConnectionInfoWidget extends ConsumerWidget {
             premium: premium,
             servers: servers,
             status: connectionState.status,
+            onChain: onChain,
           );
 
     return SoftEnter(
@@ -702,8 +708,8 @@ class ConnectionInfoWidget extends ConsumerWidget {
 ///
 /// Where the server row names a server, this is that server's own flag, drawn
 /// as the row draws it, so the two cards cannot disagree about one tunnel.
-/// Where it names none — the free tier, or a server list never loaded — it is
-/// the country the address lookup answered with.
+/// Where it names none — the free tier, a Scratchpad chain, or a server list
+/// never loaded — it is the country the address lookup answered with.
 class _FlagBox extends StatelessWidget {
   const _FlagBox({required this.emoji, this.serverFlagCode});
 

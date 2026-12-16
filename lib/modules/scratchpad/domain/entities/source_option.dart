@@ -23,6 +23,7 @@ enum OptionKey {
   obfuscate,
   mtu,
   exitCountry,
+  connSwap,
 }
 
 /// Every value a choice can take.
@@ -50,13 +51,13 @@ enum OptionChoice {
 /// What kind of text a field holds, which decides its keyboard and hint.
 enum TextKind { plain, key, endpoint, address, host }
 
-/// Shows an option only while another holds a given choice: a custom
-/// profile's keys are asked only once the profile is custom.
+/// Shows an option only while another is shown and holds a given value: a
+/// custom profile's keys are asked only once the profile is custom.
 final class OptionCondition {
   const OptionCondition(this.key, this.equals);
 
   final OptionKey key;
-  final OptionChoice equals;
+  final Object equals;
 }
 
 sealed class SourceOption {
@@ -88,9 +89,17 @@ final class ChoiceOption extends SourceOption {
 }
 
 final class ToggleOption extends SourceOption {
-  const ToggleOption(super.key, {this.defaultOn = false, super.visibleWhen});
+  const ToggleOption(
+    super.key, {
+    this.defaultOn = false,
+    this.inSummary = false,
+    super.visibleWhen,
+  });
 
   final bool defaultOn;
+
+  /// Names the option on the hop's card while it is on.
+  final bool inSummary;
 
   @override
   Object get defaultValue => defaultOn;

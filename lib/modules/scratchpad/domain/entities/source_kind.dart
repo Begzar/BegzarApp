@@ -43,6 +43,9 @@ const _manualOnly = OptionCondition(
   OptionChoice.manual,
 );
 
+const _http3Only = OptionCondition(OptionKey.transport, OptionChoice.http3);
+const _connSwapOnly = OptionCondition(OptionKey.connSwap, true);
+
 const _profile = ChoiceOption(
   OptionKey.profile,
   choices: [OptionChoice.appDefault, OptionChoice.custom],
@@ -190,6 +193,19 @@ enum SourceKind {
         choices: [OptionChoice.http3, OptionChoice.http2],
         defaultChoice: OptionChoice.http3,
         inSummary: true,
+      ),
+      // Offered only where the chain leaves room for it; see connSwapFits.
+      ToggleOption(
+        OptionKey.connSwap,
+        defaultOn: true,
+        inSummary: true,
+        visibleWhen: _http3Only,
+      ),
+      CountryOption(
+        OptionKey.exitCountry,
+        codes: psiphonExitCountries,
+        inSummary: true,
+        visibleWhen: _connSwapOnly,
       ),
       _endpointMode,
       _endpoint,

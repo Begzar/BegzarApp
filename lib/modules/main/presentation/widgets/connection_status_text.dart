@@ -8,6 +8,7 @@ import 'package:begzar/l10n/localized_date.dart';
 import 'package:begzar/modules/connection/domain/entities/connection_entity.dart';
 import 'package:begzar/modules/connection/domain/enums/connection_status_enum.dart';
 import 'package:begzar/modules/main/presentation/main_palette.dart';
+import 'package:begzar/modules/main/presentation/widgets/connecting_words.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -124,13 +125,15 @@ class _ConnectionStatusTextState extends State<ConnectionStatusText> {
           // Keyed on the status alone: the title only changes when the
           // status does.
           swapKey: connection.status.toString(),
-          child: Text(
-            l10n.connectionTitle(key),
-            textAlign: TextAlign.center,
-            maxLines: _StatusMetrics.normalLines,
-            overflow: TextOverflow.ellipsis,
-            style: titleStyle,
-          ),
+          child: connection.status == ConnectionStatus.connecting
+              ? ConnectingWords(style: titleStyle)
+              : Text(
+                  l10n.connectionTitle(key),
+                  textAlign: TextAlign.center,
+                  maxLines: _StatusMetrics.normalLines,
+                  overflow: TextOverflow.ellipsis,
+                  style: titleStyle,
+                ),
         ),
         SizedBox(height: _StatusMetrics.titleToSubtitle),
         _AnimatedLine(

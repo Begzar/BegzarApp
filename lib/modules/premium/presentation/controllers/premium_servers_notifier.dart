@@ -76,6 +76,10 @@ class PremiumServersNotifier extends Notifier<PremiumServersState> {
         // their results; LaunchEngine cancels the cores themselves.
         case ConnectionStatus.connecting:
           _pingGeneration++;
+        // A Scratchpad chain is no server of this list, even when one of its
+        // hops is, so nothing here is active and the last one stays the last.
+        case ConnectionStatus.connected when next.chain != null:
+          setActiveConfig(null);
         // The config that was connecting is now the active one. Which server
         // it belongs to is resolved by setActiveConfig itself.
         case ConnectionStatus.connected when connectingId != null:

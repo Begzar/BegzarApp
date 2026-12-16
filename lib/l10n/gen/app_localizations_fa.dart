@@ -91,6 +91,10 @@ class AppLocalizationsFa extends AppLocalizations {
   String get conn_connecting => 'در حال اتصال';
 
   @override
+  String get connectingWords =>
+      'جنگ با فایروال|دور زدن فایروال|فریب فایروال|عبور از فیلتر|دور زدن فیلتر|شکستن دیوار|پریدن از دیوار|عبور از سد|کندن تونل|ساخت تونل|حفر راه مخفی|رمزگذاری|درهم‌ریختن داده|ساختن کلید|تبادل کلید|چرخاندن کلید|باز کردن قفل|دست دادن با سرور|پنهان کردن آی‌پی|تعویض آی‌پی|پوشیدن نقاب|تغییر چهره|نامرئی شدن|رفتن به سایه|عبور بی‌صدا|پاک کردن ردپا|گم کردن ردیاب‌ها|فرار از ردیاب‌ها|دور زدن جاسوس‌ها|بستن راه جاسوس‌ها|یافتن مسیر|یافتن راه خروج|تغییر مسیر|مسیریابی|بسته‌بندی داده|هدایت بسته‌ها|پینگ سرورها|بیدار کردن سرور|مسابقه‌ی سرورها|انتخاب سرور|عبور از مرزها|باز کردن دروازه|پل زدن|بالا بردن سپر|امن کردن مسیر|نقشه‌ی فرار|آزادسازی اینترنت|رسیدن به آزادی';
+
+  @override
   String get conn_disconnecting => 'در حال قطع';
 
   @override
@@ -687,7 +691,7 @@ class AppLocalizationsFa extends AppLocalizations {
   String get paywallRowAds => 'تبلیغ';
 
   @override
-  String get paywallBasicAds => 'هر بار';
+  String get paywallBasicAds => 'به‌طور منظم';
 
   @override
   String get paywallPremiumAds => 'ندارد';
@@ -1075,6 +1079,11 @@ class AppLocalizationsFa extends AppLocalizations {
   String get serverRowChooseHintDesktop => 'برای دیدن سرورهای موجود کلیک کنید';
 
   @override
+  String serverRowChain(int number) {
+    return 'زنجیره $number اسکرچ‌پد';
+  }
+
+  @override
   String get serverRowWithdrawn => 'حذف شده · سرور دیگری انتخاب کنید';
 
   @override
@@ -1206,6 +1215,30 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get adSkipWarningMessage =>
       'اتصال شما قطع شد چون تبلیغ را تا انتها مشاهده نکردید. برای حذف تبلیغات، نسخه پریمیوم تهیه کنید.';
+
+  @override
+  String get adStayNote =>
+      'تا پایان شمارش در برنامه بمانید. اگر زودتر خارج شوید، VPN قطع می‌شود.';
+
+  @override
+  String get upsellTitle => 'اتصال سریع‌تری می‌خواهید؟';
+
+  @override
+  String get upsellMessage =>
+      'از سرعت یا کیفیت اتصال راضی نیستید؟ با ارتقا به پریمیوم، سرعت بیشتر، اتصال پایدارتر و تجربه بهتری از VPN خواهید داشت.';
+
+  @override
+  String get upsellUpgrade => 'ارتقا به پریمیوم';
+
+  @override
+  String get upsellLater => 'شاید بعداً';
+
+  @override
+  String get upsellFailedTitle => 'اتصال برقرار نشد';
+
+  @override
+  String get upsellFailedMessage =>
+      'پریمیوم سرورهای بیشتری برای امتحان کردن دارد. ممکن است کمک کند، اما قول نمی‌دهیم این مشکل را حل کند.';
 
   @override
   String get close => 'بستن';
@@ -1851,6 +1884,13 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get optionObfuscateHint =>
       'ابتدا بسته‌های بی‌معنا می‌فرستد تا فیلتر دست‌دهی را تشخیص ندهد';
+
+  @override
+  String get optionConnSwap => 'تعویض اتصال';
+
+  @override
+  String get optionConnSwapHint =>
+      'اتصال را در کشوری دیگر باز می‌کند و بعد آن را به خط خودتان می‌آورد: از آن کشور خارج می‌شوید، بدون مسیر اضافه. وصل شدن چند ثانیه بیشتر طول می‌کشد.';
 
   @override
   String get optionMtu => 'MTU';

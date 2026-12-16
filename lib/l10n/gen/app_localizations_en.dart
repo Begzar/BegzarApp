@@ -91,6 +91,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get conn_connecting => 'Connecting';
 
   @override
+  String get connectingWords =>
+      'Fighting firewalls|Dodging firewalls|Fooling filters|Dodging filters|Digging a tunnel|Tunneling|Burrowing|Going deep|Encrypting|Scrambling data|Shuffling keys|Trading keys|Turning keys|Picking locks|Shaking hands|Hiding your IP|Masking your IP|Going incognito|Going stealth|Cloaking|In disguise|Sneaking past|Slipping through|Tiptoeing|Evading snoops|Losing trackers|Ditching trackers|Blocking spies|Covering tracks|Finding an exit|Finding a route|Rerouting|Routing packets|Herding packets|Sealing packets|Sneaking packets|Hopping servers|Waking servers|Pinging servers|Racing servers|Hopping borders|Crossing borders|Breaking walls|Climbing walls|Opening gates|Building bridges|Resolving DNS|Unblocking|Bypassing|Breaking free|Raising shields|Securing the line|Calling the exit|Plotting escape';
+
+  @override
   String get conn_disconnecting => 'Disconnecting';
 
   @override
@@ -678,7 +682,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get paywallRowAds => 'Ads';
 
   @override
-  String get paywallBasicAds => 'Every time';
+  String get paywallBasicAds => 'Regularly';
 
   @override
   String get paywallPremiumAds => 'None';
@@ -1065,6 +1069,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverRowChooseHintDesktop => 'Click to see what is available';
 
   @override
+  String serverRowChain(int number) {
+    return 'Scratchpad chain $number';
+  }
+
+  @override
   String get serverRowWithdrawn => 'Removed · pick another server';
 
   @override
@@ -1196,6 +1205,30 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get adSkipWarningMessage =>
       'Your connection was disconnected because you did not watch the ad until the end. To remove ads, purchase the Premium version.';
+
+  @override
+  String get adStayNote =>
+      'Stay in the app until the countdown ends. Leaving early disconnects the VPN.';
+
+  @override
+  String get upsellTitle => 'Want a faster connection?';
+
+  @override
+  String get upsellMessage =>
+      'Not satisfied with your connection speed or quality? Upgrade to Premium for faster speeds, more stable connections, and a better VPN experience.';
+
+  @override
+  String get upsellUpgrade => 'Upgrade to Premium';
+
+  @override
+  String get upsellLater => 'Maybe Later';
+
+  @override
+  String get upsellFailedTitle => 'The connection didn\'t go through';
+
+  @override
+  String get upsellFailedMessage =>
+      'Premium adds more servers to try. It may help, but we can\'t promise it will fix this problem.';
 
   @override
   String get close => 'Close';
@@ -1840,6 +1873,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get optionObfuscateHint =>
       'Sends junk packets first, so filters miss the handshake';
+
+  @override
+  String get optionConnSwap => 'Conn swap';
+
+  @override
+  String get optionConnSwapHint =>
+      'Opens the connection in another country, then moves it onto your own line: you browse from there without the detour. Connecting takes a few seconds longer.';
 
   @override
   String get optionMtu => 'MTU';

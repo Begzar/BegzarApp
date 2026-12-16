@@ -91,6 +91,10 @@ class AppLocalizationsRu extends AppLocalizations {
   String get conn_connecting => 'Подключение';
 
   @override
+  String get connectingWords =>
+      'Бьём фаервол|Обходим фаервол|Дурим фаервол|Обходим фильтры|Ломаем стены|Через стену|Роем туннель|Строим туннель|Уходим в тень|Шифруем|Путаем данные|Куём ключи|Меняемся ключами|Крутим ключи|Вскрываем замки|Зовём сервер|Прячем IP|Меняем IP|Надеваем маску|Маскируемся|Идём инкогнито|Исчезаем|Крадёмся|Проскальзываем|Заметаем следы|Сбиваем слежку|Уходим от слежки|Путаем шпионов|Ищем выход|Ищем маршрут|Меняем маршрут|Пакуем пакеты|Ведём пакеты|Будим серверы|Пингуем серверы|Выбираем сервер|Через границы|Открываем ворота|Наводим мосты|Спрашиваем DNS|Снимаем блоки|Поднимаем щиты|Укрепляем линию|Готовим побег|На свободу';
+
+  @override
   String get conn_disconnecting => 'Отключение';
 
   @override
@@ -701,7 +705,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get paywallRowAds => 'Реклама';
 
   @override
-  String get paywallBasicAds => 'Каждый раз';
+  String get paywallBasicAds => 'Регулярно';
 
   @override
   String get paywallPremiumAds => 'Нет';
@@ -1091,6 +1095,11 @@ class AppLocalizationsRu extends AppLocalizations {
   String get serverRowChooseHintDesktop => 'Щёлкните, чтобы увидеть доступные';
 
   @override
+  String serverRowChain(int number) {
+    return 'Цепочка Scratchpad $number';
+  }
+
+  @override
   String get serverRowWithdrawn => 'Удалён · выберите другой сервер';
 
   @override
@@ -1224,6 +1233,30 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get adSkipWarningMessage =>
       'Подключение разорвано, потому что вы не досмотрели рекламу. Купите Premium, чтобы убрать рекламу.';
+
+  @override
+  String get adStayNote =>
+      'Не выходите из приложения до конца отсчёта. Если уйти раньше, VPN отключится.';
+
+  @override
+  String get upsellTitle => 'Хотите подключение быстрее?';
+
+  @override
+  String get upsellMessage =>
+      'Не устраивает скорость или качество связи? Перейдите на Премиум: выше скорость, стабильнее подключение и удобнее VPN.';
+
+  @override
+  String get upsellUpgrade => 'Перейти на Премиум';
+
+  @override
+  String get upsellLater => 'Может, позже';
+
+  @override
+  String get upsellFailedTitle => 'Подключиться не удалось';
+
+  @override
+  String get upsellFailedMessage =>
+      'В Премиуме больше серверов, которые можно попробовать. Это может помочь, но мы не обещаем, что проблема решится.';
 
   @override
   String get close => 'Закрыть';
@@ -1869,6 +1902,13 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get optionObfuscateHint =>
       'Sends junk packets first, so filters miss the handshake';
+
+  @override
+  String get optionConnSwap => 'Смена соединения';
+
+  @override
+  String get optionConnSwapHint =>
+      'Открывает соединение в другой стране, затем переносит его на вашу линию: выход остаётся там, но без лишнего крюка. Подключение занимает на несколько секунд дольше.';
 
   @override
   String get optionMtu => 'MTU';

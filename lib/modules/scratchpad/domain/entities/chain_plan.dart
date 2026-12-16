@@ -32,11 +32,16 @@ final class ChainPlan {
     required this.chain,
     required this.hops,
     required this.traffic,
+    this.connSwap = false,
   });
 
   final ScratchpadChain chain;
   final List<PlannedHop> hops;
   final TrafficPlan traffic;
+
+  /// The first hop, MASQUE over HTTP/3, opens its connection abroad and
+  /// moves it to this device's line.
+  final bool connSwap;
 
   /// What analytics calls the connect, in the place a server's name goes:
   /// the sources in order, never a server, a key or an address.

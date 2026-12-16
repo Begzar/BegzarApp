@@ -1,6 +1,7 @@
 import 'package:begzar/modules/ads/presentation/controllers/ad_skip_warning_notifier.dart';
 import 'package:begzar/modules/ads/presentation/controllers/connection_ad_gate_notifier.dart';
 import 'package:begzar/modules/ads/presentation/controllers/post_connect_ad_notifier.dart';
+import 'package:begzar/modules/ads/presentation/controllers/premium_upsell_notifier.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 /// Answers the system back press on behalf of the ad overlays.
@@ -28,7 +29,11 @@ class AdOverlayBackHandler {
     }
 
     final ad = _ref.read(postConnectAdProvider);
-    if (ad == null) return false;
+    if (ad == null) {
+      if (_ref.read(premiumUpsellProvider) == null) return false;
+      _ref.read(premiumUpsellProvider.notifier).hide();
+      return true;
+    }
 
     // Back is the close knob, and the knob is locked until the wait is served.
     // Swallowing the press rather than passing it on is the point: the screen
